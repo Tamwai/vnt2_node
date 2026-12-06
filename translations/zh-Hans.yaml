@@ -1,0 +1,245 @@
+configuration:
+  token:
+    name: "[连接] 组网编号"
+    description: "必填。加入虚拟网络的组网编号（网络码），同一网络内所有设备必须一致。示例：my-network-code。内容不会打印到日志。"
+  server:
+    name: "单配置（以下为单配置，使用多套配置时，直接填上方预设即可；不启用任何预设时才按下方设置运行）"
+    description: "服务端地址，点击上方\"添加\"按钮新增服务端地址，客户端会同时连接全部服务端并做容灾 / 负载均衡。示例：vnt2.rustvnt.com:29872、tcp://192.168.1.10:29872；可带 quic://、tcp://、wss://、dynamic:// 前缀。本项为多值列表，至少保留一条。"
+  profiles:
+    name: "[预设] 多套配置（可预设多条配置切换使用）"
+    description: "可保存多套完整配置，配置页里可新建 / 编辑 / 删除条目。每条预设勾选 enabled 后生效；多条配置同时勾选启用时只会应用第一条。未勾选任何预设、列表留空或解析失败时，仍使用顶层扁平字段（与 0.2.x 完全一致）。预设内多值字段用英文逗号分隔（server/peer_address/input/output/port_mapping/udp_stun/tcp_stun），turn/punch_model/subnet_mapping 多条规则仍用换行分隔；组网编号、密码、订阅链接按预设各自独立填写，只走命令行、不写文件、不进日志。完整示例见 README「多套配置（profiles）」。只想用一套配置、或需临时切换时，直接新建 / 勾选上方预设即可；下方单配置区仅在未启用预设时生效。"
+    fields:
+      name:
+        name: "预设名称"
+        description: "仅用于辨认与日志显示，可留空。"
+      enabled:
+        name: "启用此预设"
+        description: "勾选后由 run.sh 选用；多条同时勾选时只用第一条。不勾选则忽略本预设。"
+      token:
+        name: "组网编号"
+        description: "必填。加入虚拟网络的组网编号（网络码），同一网络内所有设备必须一致。示例：my-network-code。内容不会打印到日志。 【预设内写法】每套预设各自填写，凭据只走命令行、不写 TOML、不进日志。"
+      server:
+        name: "服务端地址"
+        description: "可填多个，每行一条，客户端会同时连接全部服务端并做容灾 / 负载均衡。示例：vnt2.rustvnt.com:29872、tcp://192.168.1.10:29872；可带 quic://、tcp://、wss://、dynamic:// 前缀。本项为多值列表，至少保留一条。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      subscription:
+        name: "订阅链接"
+        description: "可选。服务端签发的订阅链接（vnt2://join/...），启动时先拉取远端配置，本页显式填写的字段再覆盖远端同名项。示例：vnt2://join/xxxx。含凭据，不写入文件、不进日志。 【预设内写法】每套预设各自填写，凭据只走命令行、不写 TOML、不进日志。"
+      password:
+        name: "组网密码"
+        description: "可选。网络的加密密码，所有设备须一致。示例：my-secret。内容不会打印到日志。 【预设内写法】每套预设各自填写，凭据只走命令行、不写 TOML、不进日志。"
+      cert_mode:
+        name: "证书校验"
+        description: "可选。服务端证书验证方式：skip（跳过，默认）、standard（系统证书）、finger（证书指纹）。示例：skip。自建服务端启用 TLS 时按需调整。"
+      device_name:
+        name: "设备名称"
+        description: "可选。显示给其它节点的设备名称，便于辨认。示例：HomeAssistant。"
+      device_id:
+        name: "设备 ID"
+        description: "可选，可在配置页直接填写。设备唯一标识，留空则客户端自动生成；固定后设备重启仍保持同一身份。示例：ha-server-01。同一台机器上不要同时运行两个使用相同 ID 的客户端。"
+      virtual_ip:
+        name: "虚拟 IP"
+        description: "可选。指定本机的虚拟 IP，须在该网络网段内且不与其它设备重复；留空由服务端自动分配。示例：10.26.0.8。"
+      device_mode:
+        name: "网卡模式"
+        description: "可选。tun（默认）、tap 或 no。示例：tun。纯入网保持 tun 即可。"
+      tun_name:
+        name: "虚拟网卡名称"
+        description: "可选。自定义 TUN/TAP 网卡名称。示例：vnt0。留空由客户端决定。"
+      outbound_interface:
+        name: "出口网卡"
+        description: "可选。绑定本机出口网卡名称。示例：eth0。多网卡或需指定线路时填写。"
+      mtu:
+        name: "MTU"
+        description: "可选。虚拟网卡 MTU。示例：1420。留空用客户端默认值，一般无需修改。"
+      tunnel_port:
+        name: "隧道端口"
+        description: "可选，旧版字段。P2P 隧道监听端口，示例：29900。与「隧道监听地址」互斥，二者只填其一。"
+      tunnel_addr:
+        name: "隧道监听地址"
+        description: "可选，v2.0.11 新增。P2P 隧道监听地址，可填多个、用英文逗号分隔。示例：0.0.0.0:29900、[::]:29900。IPv4 与 IPv6 必须使用相同端口。与「隧道端口」互斥。"
+      ctrl_port:
+        name: "控制服务端口"
+        description: "可选。本地控制服务端口，0 表示禁用。示例：0。留空用客户端默认值。"
+      compression:
+        name: "启用压缩"
+        description: "可选开关。开启 LZ4 压缩（--compress）。带宽紧张时可开，CPU 较弱的设备建议关闭。"
+      rtx:
+        name: "QUIC 优化"
+        description: "可选开关。开启 QUIC 优化传输（--rtx）。默认关闭。"
+      fec:
+        name: "前向纠错"
+        description: "可选开关。开启 FEC 前向纠错（--fec），丢包明显时有助于稳定，但会增加少量带宽。"
+      no_punch:
+        name: "关闭打洞"
+        description: "可选开关。关闭 NAT 打洞，全部流量改走中转。默认关闭本开关（即允许打洞）。"
+      no_broadcast:
+        name: "关闭广播/组播"
+        description: "可选开关，v2.0.11 新增。禁止转发广播与组播包。默认关闭。"
+      allow_ikev2:
+        name: "允许 IKEv2"
+        description: "可选开关，v2.0.11 新增。允许与 IKEv2/IPsec 客户端通信。默认关闭。"
+      allow_wireguard:
+        name: "允许 WireGuard"
+        description: "可选开关，v2.0.11 新增。允许与 WireGuard 客户端通信。默认关闭。"
+      peer_address:
+        name: "可直连节点地址"
+        description: "可选。可直连的节点地址，多个用英文逗号分隔。示例：1.2.3.4:29872、udp://5.6.7.8:29872、dynamic://example.com/list。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      turn:
+        name: "优先中转规则"
+        description: "可选。指定目标 IP/网段优先走的中转节点，格式「目标网段,中转IP」。示例：10.26.0.0/24,1.2.3.4。多条规则用换行分隔（每行一条），不要用逗号分隔多条。 【预设内写法】多条规则仍用换行分隔（每条规则内含逗号），与顶层一致。"
+      punch_model:
+        name: "打洞方式规则"
+        description: "可选。指定目标 IP/网段允许的打洞方式，格式「目标网段,方式[,方式...]」。示例：10.26.0.0/24,all。多条规则用换行分隔（每行一条）。 【预设内写法】多条规则仍用换行分隔（每条规则内含逗号），与顶层一致。"
+      input:
+        name: "入栈监听网段"
+        description: "可选，高级。允许对端访问的本机侧网段，格式「CIDR,目标虚拟IP」。示例：192.168.0.0/24,10.26.0.2；多个用英文逗号分隔。留空即纯入网。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      output:
+        name: "出栈允许网段"
+        description: "可选，高级。允许转发给对端的本机网段。示例：192.168.1.0/24 或 0.0.0.0/0；多个用英文逗号分隔。留空即纯入网。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      subnet_mapping:
+        name: "出栈网段映射"
+        description: "可选，v2.0.11 新增。格式「映射网段,真实网段」。示例：10.26.1.0/24,192.168.1.0/24；真实网段必须被「出栈允许网段」允许。多条用换行分隔。 【预设内写法】多条规则仍用换行分隔（每条规则内含逗号），与顶层一致。"
+      auto_sync_subnet:
+        name: "自动同步出口子网"
+        description: "可选开关，v2.0.11 新增。自动同步在线节点上报的出口子网。默认关闭。"
+      no_nat:
+        name: "关闭子网 NAT"
+        description: "可选开关。关闭内置子网 NAT。默认关闭本开关。"
+      port_mapping:
+        name: "端口映射"
+        description: "可选，高级。格式「协议://本地监听地址-目标虚拟IP-目标映射地址」。示例：tcp://0.0.0.0:81-10.0.0.2-10.0.0.2:80；多个用英文逗号分隔。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      allow_mapping:
+        name: "允许作为映射出口"
+        description: "可选开关。允许本机作为其它节点的端口映射出口。默认关闭。"
+      event_script:
+        name: "事件脚本"
+        description: "可选，v2.0.11 新增。节点上线/下线等事件触发的脚本路径或命令。示例：/config/vnt2_event.sh。"
+      udp_stun:
+        name: "UDP STUN 服务器"
+        description: "可选，仅配置文件支持。用于 UDP 打洞的 STUN 地址，多个用英文逗号分隔。示例：stun.chat.bilibili.com、stun.l.google.com:19302。不带端口时自动补 :3478。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      tcp_stun:
+        name: "TCP STUN 服务器"
+        description: "可选，仅配置文件支持。用于 TCP 打洞的 STUN 地址，多个用英文逗号分隔。示例：stun.nextcloud.com:443。不带端口时自动补 :3478。 【预设内写法】多个值请用英文逗号分隔，run.sh 会转成 TOML 数组；不会从顶层继承。"
+      extra_args:
+        name: "附加参数"
+        description: "可选。需要上面未列出的选项时，可在此补写原生命令行参数（单行、空格分隔）。示例：--some-flag value。请勿填写 --conf，该项由加载项自动生成。"
+      startup_delay:
+        name: "启动延迟（秒）"
+        description: "可选。开机后延迟多少秒再启动，范围 0~300。示例：10。网络尚未就绪导致偶尔连不上时可设为 10~30。默认 0。"
+  subscription:
+    name: "[连接] 订阅链接"
+    description: "可选。服务端签发的订阅链接（vnt2://join/...），启动时先拉取远端配置，本页显式填写的字段再覆盖远端同名项。示例：vnt2://join/xxxx。含凭据，不写入文件、不进日志。"
+  password:
+    name: "[安全] 组网密码"
+    description: "可选。网络的加密密码，所有设备须一致。示例：my-secret。内容不会打印到日志。"
+  cert_mode:
+    name: "[安全] 证书校验"
+    description: "可选。服务端证书验证方式：skip（跳过，默认）、standard（系统证书）、finger（证书指纹）。示例：skip。自建服务端启用 TLS 时按需调整。"
+  device_name:
+    name: "[设备] 设备名称"
+    description: "可选。显示给其它节点的设备名称，便于辨认。示例：HomeAssistant。"
+  device_id:
+    name: "[设备] 设备 ID"
+    description: "可选，可在配置页直接填写。设备唯一标识，留空则客户端自动生成；固定后设备重启仍保持同一身份。示例：ha-server-01。同一台机器上不要同时运行两个使用相同 ID 的客户端。"
+  virtual_ip:
+    name: "[设备] 虚拟 IP"
+    description: "可选。指定本机的虚拟 IP，须在该网络网段内且不与其它设备重复；留空由服务端自动分配。示例：10.26.0.8。"
+  device_mode:
+    name: "[设备] 网卡模式"
+    description: "可选。tun（默认）、tap 或 no。示例：tun。纯入网保持 tun 即可。"
+  tun_name:
+    name: "[设备] 虚拟网卡名称"
+    description: "可选。自定义 TUN/TAP 网卡名称。示例：vnt0。留空由客户端决定。"
+  outbound_interface:
+    name: "[设备] 出口网卡"
+    description: "可选。绑定本机出口网卡名称。示例：eth0。多网卡或需指定线路时填写。"
+  mtu:
+    name: "[传输] MTU"
+    description: "可选。虚拟网卡 MTU。示例：1420。留空用客户端默认值，一般无需修改。"
+  tunnel_port:
+    name: "[传输] 隧道端口"
+    description: "可选，旧版字段。P2P 隧道监听端口，示例：29900。与「隧道监听地址」互斥，二者只填其一。"
+  tunnel_addr:
+    name: "[传输] 隧道监听地址"
+    description: "可选，v2.0.11 新增。P2P 隧道监听地址，可填多个、用英文逗号分隔。示例：0.0.0.0:29900、[::]:29900。IPv4 与 IPv6 必须使用相同端口。与「隧道端口」互斥。"
+  ctrl_port:
+    name: "[传输] 控制服务端口"
+    description: "可选。本地控制服务端口，0 表示禁用。示例：0。留空用客户端默认值。"
+  compression:
+    name: "[传输] 启用压缩"
+    description: "可选开关。开启 LZ4 压缩（--compress）。带宽紧张时可开，CPU 较弱的设备建议关闭。"
+  rtx:
+    name: "[传输] QUIC 优化"
+    description: "可选开关。开启 QUIC 优化传输（--rtx）。默认关闭。"
+  fec:
+    name: "[传输] 前向纠错"
+    description: "可选开关。开启 FEC 前向纠错（--fec），丢包明显时有助于稳定，但会增加少量带宽。"
+  no_punch:
+    name: "[传输] 关闭打洞"
+    description: "可选开关。关闭 NAT 打洞，全部流量改走中转。默认关闭本开关（即允许打洞）。"
+  no_broadcast:
+    name: "[传输] 关闭广播/组播"
+    description: "可选开关，v2.0.11 新增。禁止转发广播与组播包。默认关闭。"
+  allow_ikev2:
+    name: "[传输] 允许 IKEv2"
+    description: "可选开关，v2.0.11 新增。允许与 IKEv2/IPsec 客户端通信。默认关闭。"
+  allow_wireguard:
+    name: "[传输] 允许 WireGuard"
+    description: "可选开关，v2.0.11 新增。允许与 WireGuard 客户端通信。默认关闭。"
+  peer_address:
+    name: "[直连/中转] 可直连节点地址"
+    description: "可选。可直连的节点地址，多个用英文逗号分隔。示例：1.2.3.4:29872、udp://5.6.7.8:29872、dynamic://example.com/list。"
+  turn:
+    name: "[直连/中转] 优先中转规则"
+    description: "可选。指定目标 IP/网段优先走的中转节点，格式「目标网段,中转IP」。示例：10.26.0.0/24,1.2.3.4。多条规则用换行分隔（每行一条），不要用逗号分隔多条。"
+  punch_model:
+    name: "[直连/中转] 打洞方式规则"
+    description: "可选。指定目标 IP/网段允许的打洞方式，格式「目标网段,方式[,方式...]」。示例：10.26.0.0/24,all。多条规则用换行分隔（每行一条）。"
+  input:
+    name: "[点对网] 入栈监听网段"
+    description: "可选，高级。允许对端访问的本机侧网段，格式「CIDR,目标虚拟IP」。示例：192.168.0.0/24,10.26.0.2；多个用英文逗号分隔。留空即纯入网。"
+  output:
+    name: "[点对网] 出栈允许网段"
+    description: "可选，高级。允许转发给对端的本机网段。示例：192.168.1.0/24 或 0.0.0.0/0；多个用英文逗号分隔。留空即纯入网。"
+  subnet_mapping:
+    name: "[点对网] 出栈网段映射"
+    description: "可选，v2.0.11 新增。格式「映射网段,真实网段」。示例：10.26.1.0/24,192.168.1.0/24；真实网段必须被「出栈允许网段」允许。多条用换行分隔。"
+  auto_sync_subnet:
+    name: "[点对网] 自动同步出口子网"
+    description: "可选开关，v2.0.11 新增。自动同步在线节点上报的出口子网。默认关闭。"
+  no_nat:
+    name: "[点对网] 关闭子网 NAT"
+    description: "可选开关。关闭内置子网 NAT。默认关闭本开关。"
+  port_mapping:
+    name: "[点对网] 端口映射"
+    description: "可选，高级。格式「协议://本地监听地址-目标虚拟IP-目标映射地址」。示例：tcp://0.0.0.0:81-10.0.0.2-10.0.0.2:80；多个用英文逗号分隔。"
+  allow_mapping:
+    name: "[点对网] 允许作为映射出口"
+    description: "可选开关。允许本机作为其它节点的端口映射出口。默认关闭。"
+  event_script:
+    name: "[事件] 事件脚本"
+    description: "可选，v2.0.11 新增。节点上线/下线等事件触发的脚本路径或命令。示例：/config/vnt2_event.sh。"
+  udp_stun:
+    name: "[STUN] UDP STUN 服务器"
+    description: "可选，仅配置文件支持。用于 UDP 打洞的 STUN 地址，多个用英文逗号分隔。示例：stun.chat.bilibili.com、stun.l.google.com:19302。不带端口时自动补 :3478。"
+  tcp_stun:
+    name: "[STUN] TCP STUN 服务器"
+    description: "可选，仅配置文件支持。用于 TCP 打洞的 STUN 地址，多个用英文逗号分隔。示例：stun.nextcloud.com:443。不带端口时自动补 :3478。"
+  extra_args:
+    name: "[加载项] 附加参数"
+    description: "可选。需要上面未列出的选项时，可在此补写原生命令行参数（单行、空格分隔）。示例：--some-flag value。请勿填写 --conf，该项由加载项自动生成。"
+  startup_delay:
+    name: "[加载项] 启动延迟（秒）"
+    description: "可选。开机后延迟多少秒再启动，范围 0~300。示例：10。网络尚未就绪导致偶尔连不上时可设为 10~30。默认 0。"
+  mode:
+    name: "[加载项] 运行模式"
+    description: "必填，默认 cli。决定启动时跑哪个工作形态：cli 跑 vnt2_cli 入网客户端（与 0.3.7 完全一致），web 跑 vnt2_web 管理端并把组网参数写成完整 FileConfig TOML 经 --conf 加载。同一台机器上同一组网编号只能跑一个客户端，二者严格二选一；这是启动形态切换，不是运行时热切换，改完需重启加载项。"
+  web_addr:
+    name: "[加载项] Web 管理页监听地址"
+    description: "可选，仅 web 模式生效。vnt2_web 管理页的监听地址，示例：0.0.0.0。安全提醒：加载项使用主机网络，填 0.0.0.0 会让管理页直接监听在 HA 主机所有网卡上，请务必同时设置 Web 管理页 API 凭据，并确认只有可信网络能访问该端口；无必要请留空或填 127.0.0.1。留空用 vnt2_web 自身默认值；该项为可选配置，配置页默认由「显示未使用的可选配置选项」开关收起。"
+  web_port:
+    name: "[加载项] Web 管理页监听端口"
+    description: "可选，仅 web 模式生效。vnt2_web 管理页的监听端口，示例：19099。留空用 vnt2_web 自身默认值；该项为可选配置，配置页默认由「显示未使用的可选配置选项」开关收起。"
+  web_api_token:
+    name: "[加载项] Web 管理页 API 凭据"
+    description: "可选，仅 web 模式生效。访问 vnt2_web 管理页 API 时使用的凭据，强烈建议设置——主机网络模式下管理页直接暴露在 HA 主机网络上，无凭据时任何人访问端口都可能操作管理端。留空则由 vnt2_web 自身决定。含凭据，不打印到日志；该项为可选配置，配置页默认由「显示未使用的可选配置选项」开关收起。"

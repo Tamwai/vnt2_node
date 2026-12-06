@@ -1,0 +1,171 @@
+name: "VNT2 组网 · 外网访问 HA"
+version: "0.3.9"
+slug: "vnt2_node"
+description: "让 Home Assistant 主机加入 VNT2 虚拟网络，通过虚拟 IP 从外网访问 HA"
+url: "https://github.com/vnt-dev/vnt"
+arch:
+  - amd64
+  - aarch64
+stage: experimental
+startup: services
+boot: auto
+
+# HA 基础镜像用 S6 overlay 作为 PID 1，关闭 Docker 自带 init
+init: false
+
+# TUN 建在宿主机网络命名空间，虚拟 IP 落在 HAOS 本身
+host_network: true
+
+# 建 TUN 网卡所需
+devices:
+  - /dev/net/tun
+privileged:
+  - NET_ADMIN
+
+# host_network 与 ingress 互斥；本加载项无 Web UI
+ingress: false
+
+# 只给非敏感项默认值；组网编号必填，其余可调项留空即纯入网
+options:
+  # 多套配置（对象数组）；0.3.2 起为 schema 第一位，为空时与旧版完全一致，仅使用下面的单配置扁平字段
+  profiles: []
+  # 服务端地址支持填多个：每行一条，客户端会同时连接多个服务端（容灾 / 负载均衡）
+  server:
+    - "vnt2.rustvnt.com:29872"
+  startup_delay: 0
+  # 运行模式：cli（默认）跑 vnt2_cli，web 跑 vnt2_web；改的是启动形态，改完需重启加载项
+  mode: cli
+
+# 字段名以 vnt2_cli v2.0.11 src/args_config.rs 的 FileConfig / Args 为准，
+# 覆盖全部 35 个可调 FileConfig 字段（弃用的 no_tun 不提供）；
+# 命令行长名取自同文件 Args 结构体的真实 clap 长名，subscription 的 CLI 长名为 --sub，
+# 仅 udp_stun / tcp_stun 在 v2.0.11 仍无 CLI 长名，经 --conf 加载 TOML。
+# 4) 配置页中文名称、说明与填写示例见 translations/zh-Hans.yaml（英文兜底 translations/en.yaml）；
+#    HA Supervisor 没有「字段示例」专用语法，示例统一写进各字段 description。
+# 5) server 为多值字段，必须用 HA 支持的 YAML 序列 "- str" 声明，默认值同样写成序列；
+#    run.sh 由 add_server 用 jq 逐项拼 --server，并兼容旧版逗号分隔单值。
+# 6) profiles 为对象数组（HA schema 最多两层、数组不能再套数组），每条预设是一套完整配置：
+#    用 enabled 勾选要运行的一套（run.sh 取第一条 enabled=true）；未勾选或数组为空时
+#    完全退回上面的扁平字段，行为与 0.2.x 一致。预设内多值字段用「标量字符串」保存：
+#    server/peer_address/input/output/port_mapping/udp_stun/tcp_stun 用英文逗号分隔，
+#    turn/punch_model/subnet_mapping 仍用换行分隔（值内含逗号），由 run.sh 转成 TOML 数组。
+#    凭据（token/password/subscription）按预设各自独立，只走命令行、不写 TOML、不进日志。
+schema:
+  # --- 多套配置（0.3.0 新增；0.3.2 起移到 schema 第一位（配置页「选项」下方）） ---
+  # 每条预设 = 一套完整配置；enabled 勾选后由 run.sh 选用（取第一条 enabled=true），
+  # 未勾选任何预设或数组为空时完全退回下面的单配置扁平字段，行为与 0.2.x 一致。
+  profiles:
+    - name: str?                    # 预设名称，仅用于辨认与日志
+      enabled: bool?                # 勾选后启用本预设；多条同时勾选时只用第一条
+      token: str?                   # 组网编号（必填才可用；不写文件、不进日志）
+      server: str?                  # 服务端地址，英文逗号分隔多个（run.sh 转 TOML 数组）
+      subscription: str?            # 订阅链接（凭据，不写文件、不进日志）
+      password: password?           # 组网密码（凭据，不写文件、不进日志）
+      cert_mode: str?
+      device_name: str?
+      device_id: str?
+      virtual_ip: str?
+      device_mode: str?
+      tun_name: str?
+      outbound_interface: str?
+      mtu: int?
+      tunnel_port: int?
+      tunnel_addr: str?             # CLI 专属（FileConfig 无此键），逗号分隔多个
+      ctrl_port: int?
+      compression: bool?
+      rtx: bool?
+      fec: bool?
+      no_punch: bool?
+      no_broadcast: bool?
+      allow_ikev2: bool?
+      allow_wireguard: bool?
+      peer_address: str?            # 逗号分隔多个
+      turn: str?                    # 换行分隔多条（每条规则内含逗号）
+      punch_model: str?             # 换行分隔多条
+      input: str?                   # 逗号分隔多个
+      output: str?                  # 逗号分隔多个
+      subnet_mapping: str?          # 换行分隔多条
+      auto_sync_subnet: bool?
+      no_nat: bool?
+      port_mapping: str?            # 逗号分隔多个
+      allow_mapping: bool?
+      event_script: str?
+      udp_stun: str?                # 逗号分隔多个
+      tcp_stun: str?                # 逗号分隔多个
+      extra_args: str?              # 附加原生命令行参数（非 FileConfig 字段）
+      startup_delay: int?           # 开机延迟秒数（非 FileConfig 字段）
+
+  # ===== 单配置（顶层扁平字段组）=====
+  # 分组标题见 translations：server 显示名以「单配置（…）」开头，完整引导句直接写在 name 里。
+  # server 是 "- str" 列表容器，其 name 由 HA 渲染成与上方预设区块同类型的容器级标题；
+  # server 前移到 token 之前，标题便落在预设区「添加」按钮下方、单配置区开头。
+  # 不新增 schema 键、不改字段类型与已保存配置值。
+
+  # --- 连接（单配置区块起点：服务端地址）---
+  # server 服务端地址：可填多个，同时连接多个服务端（每条拼一个 --server）。
+  # HA Supervisor 多值字段标准语法是 YAML 序列 "- str"；
+  # 切勿写成 list(str) / [str] / str[]（HA 不支持，会导致加载项校验失败、无法加载）。
+  # 填写示例见 translations/zh-Hans.yaml 各字段说明及 README.md「配置页填写示例」。
+  server:
+    - str
+  # --- 连接（必填） ---
+  token: str                      # network_code 组网编号，--network-code
+  # --- 连接（可选） ---
+  # 以下为顶层扁平配置：除 token / server / startup_delay / profiles 外全部可选，
+  # HA 配置页默认由「显示未使用的可选配置选项」开关整批收起；分组见 translations。
+  subscription: str?              # subscription 订阅链接，--sub（含凭据，不进日志）
+  # --- 安全 ---
+  password: password?             # password 组网密码，--password
+  cert_mode: str?                 # cert_mode 证书校验，--cert-mode：skip|standard|finger
+  # --- 设备 ---
+  device_name: str?               # device_name 设备显示名称，--device-name
+  device_id: str?                 # device_id 设备唯一标识，--device-id
+  virtual_ip: str?                # ip 指定虚拟 IP，--ip
+  device_mode: str?               # device_mode 网卡模式，--device-mode：tun|tap|no，留空默认 tun
+  tun_name: str?                  # tun_name 虚拟网卡名称，--tun-name
+  outbound_interface: str?        # outbound_interface 绑定出口网卡，--outbound-interface
+  # --- 传输 ---
+  mtu: int?                       # mtu，--mtu
+  tunnel_port: int?               # tunnel_port 旧版隧道端口，--tunnel-port，与 tunnel_addr 互斥
+  tunnel_addr: str?               # tunnel_addr P2P 隧道监听地址，--tunnel-addr，逗号分隔多个（v2.0.11 新增）
+  ctrl_port: int?                 # ctrl_port 控制服务端口，--ctrl-port，0 禁用
+  compression: bool?              # compress LZ4 压缩，--compress
+  rtx: bool?                      # rtx QUIC 优化传输，--rtx
+  fec: bool?                      # fec 前向纠错，--fec
+  no_punch: bool?                 # no_punch 关闭打洞，--no-punch
+  no_broadcast: bool?             # no_broadcast 关闭广播/组播转发，--no-broadcast（v2.0.11 新增）
+  allow_ikev2: bool?              # allow_ikev2 允许与 IKEv2 客户端通信，--allow-ikev2（v2.0.11 新增）
+  allow_wireguard: bool?          # allow_wireguard 允许与 WireGuard 客户端通信，--allow-wireguard（v2.0.11 新增）
+  # --- 直连 / 中转 / 打洞策略（v2.0.11 新增 CLI 长名） ---
+  peer_address: str?              # peer_address 可直连节点地址，--peer-address，逗号分隔多个
+  turn: str?                      # turn 优先中转规则，--turn，每行一条「目标网段,中转IP」，用换行分隔多条
+  punch_model: str?               # punch_model 打洞方式规则，--punch-model，每行一条「目标网段,方式[,方式...]」，用换行分隔多条
+  # --- 点对网 / 端口映射（全部留空或关闭即纯入网） ---
+  input: str?                     # input 入栈监听网段，--input，逗号分隔多个 CIDR,目标IP
+  output: str?                    # output 出栈允许网段，--output，逗号分隔多个 CIDR
+  subnet_mapping: str?            # subnet_mapping 出栈网段映射，--subnet-mapping，每行一条「映射网段,真实网段」，用换行分隔多条（v2.0.11 新增）
+  auto_sync_subnet: bool?         # auto_sync_subnet 自动同步在线节点上报的出口子网，--auto-sync-subnet（v2.0.11 新增）
+  no_nat: bool?                   # no_nat 关闭内置子网 NAT，--no-nat
+  port_mapping: str?              # port_mapping 端口映射，--port-mapping，逗号分隔多个
+  allow_mapping: bool?            # allow_mapping 允许作为映射出口，--allow-mapping
+  # --- 事件脚本（v2.0.11 新增） ---
+  event_script: str?              # event_script 事件脚本路径/命令，--event-script
+  # --- 仅配置文件支持（v2.0.11 Args 无此字段，经 --conf 加载 TOML） ---
+  udp_stun: str?                  # udp_stun UDP STUN 地址，逗号分隔多个，写入 TOML
+  tcp_stun: str?                  # tcp_stun TCP STUN 地址，逗号分隔多个，写入 TOML
+  # --- 加载项辅助（非 FileConfig 字段） ---
+  extra_args: str?                # 附加原生命令行参数，原样透传
+  startup_delay: int(0,300)       # 开机延迟秒数
+
+  # --- 运行模式（0.3.8 新增；顶层字段，不写入 profiles 预设）---
+  # mode 决定启动时跑哪个工作形态，不是运行时热切换；改完需重启加载项。
+  # cli：保持现有拼参 exec vnt2_cli；web：把当前生效配置写成完整 FileConfig TOML，经 --conf 喂给 vnt2_web。
+  # 同机同编号只能跑一个客户端，run.sh 严格二选一。
+  # web_* 为可选类型且不给默认值，配置页由「显示未使用的可选配置选项」开关折叠。
+  # ingress / ports / webui 为静态键，按 A 方案原讨论保持不暴露。
+  mode: list(cli|web)
+  # 安全：host_network 下 web_addr=0.0.0.0 会把管理页暴露到 HA 主机所有网卡，
+  # 必须配合 web_api_token 使用；无必要请留空或填 127.0.0.1。
+  web_addr: str?                  # vnt2_web 管理页监听地址，示例 0.0.0.0
+  web_port: int?                  # vnt2_web 管理页监听端口，范围 1-65535，非法值忽略
+  web_api_token: password?        # vnt2_web 管理页 API 凭据（强烈建议设置）

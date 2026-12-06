@@ -1,0 +1,245 @@
+configuration:
+  token:
+    name: "[Connection] Network code"
+    description: "Required. Network code shared by all devices in one virtual network. Example: my-network-code. Never printed to the log."
+  server:
+    name: "Single config (Below is the single config: when using profiles, just fill in a profile above; these settings apply only when no profile is enabled)"
+    description: "Server addresses, click the \"Add\" button above to add a server address; the client connects to all of them with failover / load balancing. Example: vnt2.rustvnt.com:29872 or tcp://192.168.1.10:29872; quic://, tcp://, wss:// and dynamic:// prefixes are supported. This is a multi-value list; keep at least one."
+  profiles:
+    name: "[Profiles] Configuration profiles (save multiple setups and switch between them)"
+    description: "Save multiple complete configurations; entries can be added, edited and removed on the config page. Tick enabled on one profile to use it; when several profiles are enabled at once, only the first one is applied. With no enabled profile, an empty list or a parse failure, the top-level flat fields are used (identical to 0.2.x). Multi-value fields are comma-separated (server/peer_address/input/output/port_mapping/udp_stun/tcp_stun); turn/punch_model/subnet_mapping keep one rule per line. Credentials are per profile, CLI-only, never written to disk or logged. See README 'Configuration profiles' for a full example. For a single setup, create or enable a profile above; the single-config fields below apply only when no profile is enabled."
+    fields:
+      name:
+        name: "Profile name"
+        description: "Label for this profile, shown in the log; may be empty."
+      enabled:
+        name: "Enable this profile"
+        description: "Tick to select this profile; if several are ticked only the first is used. Unticked profiles are ignored."
+      token:
+        name: "Network code"
+        description: "Required. Network code shared by all devices in one virtual network. Example: my-network-code. Never printed to the log. [In a profile] fill it per profile; credentials are CLI-only, never in TOML or the log."
+      server:
+        name: "Server addresses"
+        description: "Multiple entries allowed, one per line; the client connects to all of them with failover / load balancing. Example: vnt2.rustvnt.com:29872 or tcp://192.168.1.10:29872. Keep at least one. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      subscription:
+        name: "Subscription URL"
+        description: "Optional. Server-issued URL (vnt2://join/...); remote config is loaded first, then fields set here override it. Contains a credential: never written to disk or logged. [In a profile] fill it per profile; credentials are CLI-only, never in TOML or the log."
+      password:
+        name: "Network password"
+        description: "Optional. Encryption password, must match on all devices. Example: my-secret. Never printed to the log. [In a profile] fill it per profile; credentials are CLI-only, never in TOML or the log."
+      cert_mode:
+        name: "Certificate verification"
+        description: "Optional. skip (default), standard or finger. Example: skip. Adjust when using TLS on a self-hosted server."
+      device_name:
+        name: "Device name"
+        description: "Optional. Display name shown to other peers. Example: HomeAssistant."
+      device_id:
+        name: "Device ID"
+        description: "Optional, set it directly on this page. Unique device identifier; auto-generated if empty. Example: ha-server-01. Do not run two clients with the same ID on one machine."
+      virtual_ip:
+        name: "Virtual IP"
+        description: "Optional. Fixed virtual IP inside the network range; must be unique. Example: 10.26.0.8. Empty means auto-assigned."
+      device_mode:
+        name: "Device mode"
+        description: "Optional. tun (default), tap or no. Example: tun."
+      tun_name:
+        name: "TUN interface name"
+        description: "Optional. Custom virtual interface name. Example: vnt0."
+      outbound_interface:
+        name: "Outbound interface"
+        description: "Optional. Bind to a local interface. Example: eth0."
+      mtu:
+        name: "MTU"
+        description: "Optional. Virtual interface MTU. Example: 1420. Leave empty for the client default."
+      tunnel_port:
+        name: "Tunnel port"
+        description: "Optional, legacy. P2P tunnel listen port. Example: 29900. Mutually exclusive with Tunnel listen address."
+      tunnel_addr:
+        name: "Tunnel listen address"
+        description: "Optional, v2.0.11. P2P tunnel listen address; multiple values separated by commas. Example: 0.0.0.0:29900. Mutually exclusive with Tunnel port."
+      ctrl_port:
+        name: "Control port"
+        description: "Optional. Local control service port; 0 disables it. Example: 0."
+      compression:
+        name: "Enable compression"
+        description: "Optional toggle. Enable LZ4 compression (--compress)."
+      rtx:
+        name: "QUIC optimization"
+        description: "Optional toggle. Enable QUIC optimized transport (--rtx)."
+      fec:
+        name: "Forward error correction"
+        description: "Optional toggle. Enable FEC (--fec); helps on lossy links at a small bandwidth cost."
+      no_punch:
+        name: "Disable hole punching"
+        description: "Optional toggle. Force all traffic through relay. Off by default."
+      no_broadcast:
+        name: "Disable broadcast"
+        description: "Optional toggle, v2.0.11. Drop broadcast/multicast forwarding. Off by default."
+      allow_ikev2:
+        name: "Allow IKEv2"
+        description: "Optional toggle, v2.0.11. Allow communication with IKEv2/IPsec clients. Off by default."
+      allow_wireguard:
+        name: "Allow WireGuard"
+        description: "Optional toggle, v2.0.11. Allow communication with WireGuard clients. Off by default."
+      peer_address:
+        name: "Direct peer addresses"
+        description: "Optional. Directly reachable peers, comma-separated. Example: 1.2.3.4:29872, udp://5.6.7.8:29872. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      turn:
+        name: "Preferred relay rules"
+        description: "Optional. Format: target CIDR,relay IP. Example: 10.26.0.0/24,1.2.3.4. One rule per line, not comma-separated. [In a profile] keep one rule per line (commas inside a rule), same as the top-level field."
+      punch_model:
+        name: "Punch model rules"
+        description: "Optional. Format: target CIDR,method[,method...]. Example: 10.26.0.0/24,all. One rule per line. [In a profile] keep one rule per line (commas inside a rule), same as the top-level field."
+      input:
+        name: "Inbound subnets"
+        description: "Optional, advanced. Format: CIDR,target virtual IP. Example: 192.168.0.0/24,10.26.0.2. Comma-separated. Empty keeps pure join mode. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      output:
+        name: "Outbound subnets"
+        description: "Optional, advanced. Local subnets exposed to peers. Example: 192.168.1.0/24 or 0.0.0.0/0. Comma-separated. Empty keeps pure join mode. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      subnet_mapping:
+        name: "Outbound subnet mapping"
+        description: "Optional, v2.0.11. Format: mapped CIDR,real CIDR. Example: 10.26.1.0/24,192.168.1.0/24. One rule per line. [In a profile] keep one rule per line (commas inside a rule), same as the top-level field."
+      auto_sync_subnet:
+        name: "Auto sync subnets"
+        description: "Optional toggle, v2.0.11. Auto sync subnets reported by online peers. Off by default."
+      no_nat:
+        name: "Disable subnet NAT"
+        description: "Optional toggle. Disable built-in subnet NAT. Off by default."
+      port_mapping:
+        name: "Port mapping"
+        description: "Optional, advanced. Format: proto://listen-targetVirtualIP-targetAddr. Example: tcp://0.0.0.0:81-10.0.0.2-10.0.0.2:80. Comma-separated. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      allow_mapping:
+        name: "Allow mapping exit"
+        description: "Optional toggle. Allow this node to act as a port-mapping exit. Off by default."
+      event_script:
+        name: "Event script"
+        description: "Optional, v2.0.11. Script path or command run on peer up/down events. Example: /config/vnt2_event.sh."
+      udp_stun:
+        name: "UDP STUN servers"
+        description: "Optional, config-file only. STUN addresses for UDP hole punching, comma-separated. Example: stun.chat.bilibili.com. Default port :3478 is appended. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      tcp_stun:
+        name: "TCP STUN servers"
+        description: "Optional, config-file only. STUN addresses for TCP hole punching, comma-separated. Example: stun.nextcloud.com:443. Default port :3478 is appended. [In a profile] separate multiple values with commas; run.sh converts them to a TOML array. Not inherited from top level."
+      extra_args:
+        name: "Extra arguments"
+        description: "Optional. Raw CLI arguments, single line, space-separated. Example: --some-flag value. Do not add --conf, it is generated automatically."
+      startup_delay:
+        name: "Startup delay (s)"
+        description: "Optional. Seconds to wait before start, range 0-300. Example: 10. Use 10-30 if the network is not ready at boot. Default 0."
+  subscription:
+    name: "[Connection] Subscription URL"
+    description: "Optional. Server-issued URL (vnt2://join/...); remote config is loaded first, then fields set here override it. Contains a credential: never written to disk or logged."
+  password:
+    name: "[Security] Network password"
+    description: "Optional. Encryption password, must match on all devices. Example: my-secret. Never printed to the log."
+  cert_mode:
+    name: "[Security] Certificate verification"
+    description: "Optional. skip (default), standard or finger. Example: skip. Adjust when using TLS on a self-hosted server."
+  device_name:
+    name: "[Device] Device name"
+    description: "Optional. Display name shown to other peers. Example: HomeAssistant."
+  device_id:
+    name: "[Device] Device ID"
+    description: "Optional, set it directly on this page. Unique device identifier; auto-generated if empty. Example: ha-server-01. Do not run two clients with the same ID on one machine."
+  virtual_ip:
+    name: "[Device] Virtual IP"
+    description: "Optional. Fixed virtual IP inside the network range; must be unique. Example: 10.26.0.8. Empty means auto-assigned."
+  device_mode:
+    name: "[Device] Device mode"
+    description: "Optional. tun (default), tap or no. Example: tun."
+  tun_name:
+    name: "[Device] TUN interface name"
+    description: "Optional. Custom virtual interface name. Example: vnt0."
+  outbound_interface:
+    name: "[Device] Outbound interface"
+    description: "Optional. Bind to a local interface. Example: eth0."
+  mtu:
+    name: "[Transport] MTU"
+    description: "Optional. Virtual interface MTU. Example: 1420. Leave empty for the client default."
+  tunnel_port:
+    name: "[Transport] Tunnel port"
+    description: "Optional, legacy. P2P tunnel listen port. Example: 29900. Mutually exclusive with Tunnel listen address."
+  tunnel_addr:
+    name: "[Transport] Tunnel listen address"
+    description: "Optional, v2.0.11. P2P tunnel listen address; multiple values separated by commas. Example: 0.0.0.0:29900. Mutually exclusive with Tunnel port."
+  ctrl_port:
+    name: "[Transport] Control port"
+    description: "Optional. Local control service port; 0 disables it. Example: 0."
+  compression:
+    name: "[Transport] Enable compression"
+    description: "Optional toggle. Enable LZ4 compression (--compress)."
+  rtx:
+    name: "[Transport] QUIC optimization"
+    description: "Optional toggle. Enable QUIC optimized transport (--rtx)."
+  fec:
+    name: "[Transport] Forward error correction"
+    description: "Optional toggle. Enable FEC (--fec); helps on lossy links at a small bandwidth cost."
+  no_punch:
+    name: "[Transport] Disable hole punching"
+    description: "Optional toggle. Force all traffic through relay. Off by default."
+  no_broadcast:
+    name: "[Transport] Disable broadcast"
+    description: "Optional toggle, v2.0.11. Drop broadcast/multicast forwarding. Off by default."
+  allow_ikev2:
+    name: "[Transport] Allow IKEv2"
+    description: "Optional toggle, v2.0.11. Allow communication with IKEv2/IPsec clients. Off by default."
+  allow_wireguard:
+    name: "[Transport] Allow WireGuard"
+    description: "Optional toggle, v2.0.11. Allow communication with WireGuard clients. Off by default."
+  peer_address:
+    name: "[Peer/Relay] Direct peer addresses"
+    description: "Optional. Directly reachable peers, comma-separated. Example: 1.2.3.4:29872, udp://5.6.7.8:29872."
+  turn:
+    name: "[Peer/Relay] Preferred relay rules"
+    description: "Optional. Format: target CIDR,relay IP. Example: 10.26.0.0/24,1.2.3.4. One rule per line, not comma-separated."
+  punch_model:
+    name: "[Peer/Relay] Punch model rules"
+    description: "Optional. Format: target CIDR,method[,method...]. Example: 10.26.0.0/24,all. One rule per line."
+  input:
+    name: "[Subnet/Mapping] Inbound subnets"
+    description: "Optional, advanced. Format: CIDR,target virtual IP. Example: 192.168.0.0/24,10.26.0.2. Comma-separated. Empty keeps pure join mode."
+  output:
+    name: "[Subnet/Mapping] Outbound subnets"
+    description: "Optional, advanced. Local subnets exposed to peers. Example: 192.168.1.0/24 or 0.0.0.0/0. Comma-separated. Empty keeps pure join mode."
+  subnet_mapping:
+    name: "[Subnet/Mapping] Outbound subnet mapping"
+    description: "Optional, v2.0.11. Format: mapped CIDR,real CIDR. Example: 10.26.1.0/24,192.168.1.0/24. One rule per line."
+  auto_sync_subnet:
+    name: "[Subnet/Mapping] Auto sync subnets"
+    description: "Optional toggle, v2.0.11. Auto sync subnets reported by online peers. Off by default."
+  no_nat:
+    name: "[Subnet/Mapping] Disable subnet NAT"
+    description: "Optional toggle. Disable built-in subnet NAT. Off by default."
+  port_mapping:
+    name: "[Subnet/Mapping] Port mapping"
+    description: "Optional, advanced. Format: proto://listen-targetVirtualIP-targetAddr. Example: tcp://0.0.0.0:81-10.0.0.2-10.0.0.2:80. Comma-separated."
+  allow_mapping:
+    name: "[Subnet/Mapping] Allow mapping exit"
+    description: "Optional toggle. Allow this node to act as a port-mapping exit. Off by default."
+  event_script:
+    name: "[Events] Event script"
+    description: "Optional, v2.0.11. Script path or command run on peer up/down events. Example: /config/vnt2_event.sh."
+  udp_stun:
+    name: "[STUN] UDP STUN servers"
+    description: "Optional, config-file only. STUN addresses for UDP hole punching, comma-separated. Example: stun.chat.bilibili.com. Default port :3478 is appended."
+  tcp_stun:
+    name: "[STUN] TCP STUN servers"
+    description: "Optional, config-file only. STUN addresses for TCP hole punching, comma-separated. Example: stun.nextcloud.com:443. Default port :3478 is appended."
+  extra_args:
+    name: "[Add-on] Extra arguments"
+    description: "Optional. Raw CLI arguments, single line, space-separated. Example: --some-flag value. Do not add --conf, it is generated automatically."
+  startup_delay:
+    name: "[Add-on] Startup delay (s)"
+    description: "Optional. Seconds to wait before start, range 0-300. Example: 10. Use 10-30 if the network is not ready at boot. Default 0."
+  mode:
+    name: "[Add-on] Run mode"
+    description: "Required, defaults to cli. Selects which workload starts: cli runs the vnt2_cli client (identical to 0.3.7), web runs vnt2_web and feeds the full FileConfig TOML via --conf. Only one client can run per network code on a host, so the two are strictly exclusive. This is a start-up mode, not a runtime switch; restart the add-on after changing it."
+  web_addr:
+    name: "[Add-on] Web UI listen address"
+    description: "Optional, web mode only. Listen address of the vnt2_web management page, e.g. 0.0.0.0. Security: the add-on uses host networking, so 0.0.0.0 exposes the management page on every HA host interface. Always set the Web UI API token and make sure only trusted networks can reach the port; otherwise leave empty or use 127.0.0.1. Leave empty to use the vnt2_web default; unused optional settings are collapsed by the 'Show unused optional configuration options' switch."
+  web_port:
+    name: "[Add-on] Web UI listen port"
+    description: "Optional, web mode only. Listen port of the vnt2_web management page, e.g. 19099. Leave empty to use the vnt2_web default; unused optional settings are collapsed by the 'Show unused optional configuration options' switch."
+  web_api_token:
+    name: "[Add-on] Web UI API token"
+    description: "Optional, web mode only. Credential for the vnt2_web management API. Strongly recommended: with host networking the management page is directly reachable on the HA host network, and without a token anyone who reaches the port may control it. Leave empty to let vnt2_web decide. Contains a credential and is never printed to the log; unused optional settings are collapsed by the 'Show unused optional configuration options' switch."
