@@ -15,8 +15,10 @@
 #   - 预设内数组类字段（server/peer_address/turn/punch_model/input/output/
 #     subnet_mapping/port_mapping/udp_stun/tcp_stun）转成 TOML 字符串数组经 --conf 加载，
 #     命令行不再重复拼这些字段，避免被「命令行优先」覆盖；
-#   - 凭据（token/password/subscription）与其余标量字段仍走命令行，不写 TOML、不进日志；
-#     tunnel_addr 为 CLI 专属（FileConfig 无此键）也走命令行；
+#   - cli 模式：凭据（token/password/subscription）与其余标量字段仍走命令行，不写 TOML、不进日志；
+#     web 模式：凭据写进 /data/vnt_config/ 下的 StartConfig TOML 供管理页读写，管理页令牌
+#     另存 /data/vnt2_web_token 并随完整访问地址打印到日志（详见 README「安全提醒」）；
+#   - tunnel_addr 为 CLI 专属（FileConfig 无此键）也走命令行；
 #   - profiles 为空 / 全部未启用 / 解析失败时 PROFILE_JSON 为空，pv 直接透传
 #     bashio::config，脚本行为与 0.2.x 逐字一致。
 
@@ -31,6 +33,7 @@ if bashio::config.has_value 'profiles'; then
     profiles_raw="$(bashio::config 'profiles')"
 fi
 if [[ -n "${profiles_raw}" && "${profiles_raw}" != "null" && "${profiles_raw}" != "[]" ]]; then
+    # HA 配置页的 enabled 可能落成布尔 true，也可能落成字符串 "true"，这里两种都兼容（M5）。
     PROFILE_JSON="$(printf '%s' "${profiles_raw}" \
         | jq -c '[.[] | select((.enabled == true) or (.enabled == "true"))][0] // empty' 2>/dev/null || true)"
     if [[ -z "${PROFILE_JSON}" ]]; then
@@ -47,7 +50,9 @@ if [[ -n "${PROFILE_JSON}" ]]; then
     bashio::log.info "已启用配置预设：${profile_name:-（未命名）}（顶层扁平字段本次不生效）"
 fi
 
-# 值来源：预设模式从 PROFILE_JSON 取；否则透传 bashio::config
+# 值来源：预设模式从 PROFILE_JSON 取；否则透传 bashio::config。
+# 注：pv 的 tostring 假设预设内字段都是标量字符串；顶层扁平模式的数组（server 等）
+#     由 add_server / bashio::config 直接按 JSON 数组处理，不经 pv 的 tostring（M3）。
 pv() {
     local key="$1" val=""
     if [[ -n "${PROFILE_JSON}" ]]; then
@@ -72,8 +77,9 @@ toml_field() {
 # --- 运行模式（0.3.8 新增）---
 # mode 是顶层字段，不属于 profiles 预设，因此直接读顶层配置，不走 pv 的预设优先逻辑。
 # cli（默认）：保持 0.3.7 的拼参与 exec vnt2_cli，逐字零回归。
-# web：把当前生效的那套配置（顶层扁平字段或第一条 enabled=true 预设）写成完整 FileConfig TOML，
-#      经 --conf 喂给 vnt2_web；同一台机器上同一组网编号只跑一个客户端，严格二选一。
+# web：把当前生效的那套配置写成 StartConfig TOML 经 --conf 喂给 vnt2_web，配置文件落在
+#      /data/vnt_config/ 供网页读写；管理页监听与鉴权只认命令行 --addr / --token，不写进 TOML。
+#      同一台机器上同一组网编号只跑一个客户端，严格二选一。
 # 切的是启动时跑哪个工作形态，不是运行时热切换，改完需重启加载项。
 mode="cli"
 if bashio::config.has_value 'mode'; then
@@ -87,16 +93,7 @@ if [[ "${mode}" != "cli" && "${mode}" != "web" ]]; then
     mode="cli"
 fi
 
-web_addr=""; web_port=""; web_api_token=""
-if bashio::config.has_value 'web_addr'; then
-    web_addr="$(bashio::config 'web_addr')"
-fi
-if bashio::config.has_value 'web_port'; then
-    web_port="$(bashio::config 'web_port')"
-fi
-if bashio::config.has_value 'web_api_token'; then
-    web_api_token="$(bashio::config 'web_api_token')"
-fi
+# web_auth / web_* 为 web 模式专属字段，统一挪到下方 web 分支内读取（cli 分支不读，零回归）。
 
 token="$(pv 'token')"
 delay="$(pv 'startup_delay')"
@@ -254,7 +251,7 @@ toml_item() {
     # jq -Rs 产出的 JSON 字符串是 TOML 基本字符串的合法子集，
     # 会正确转义引号 / 反斜杠 / 控制字符，并保留 / @ ! = 空格等合法字符。
     # 早期扁平模式用 tr -cd 白名单会静默删字符：tcp://a:1 -> tcp:a:1、
-    # 含特殊字符的密码被篡改、事件脚本路径失效。web 模式写完整 FileConfig，
+    # 含特殊字符的密码被篡改、事件脚本路径失效。web 模式写 StartConfig TOML，
     # 因此两条路径统一走 jq，不再保留白名单。
     printf '%s' "$1" | jq -Rs '.'
 }
@@ -345,15 +342,22 @@ if (( ${#conf_lines[@]} > 0 )); then
     fi
 fi
 
-# --- 附加参数（原样透传，内容不打印） ---
+# --- 附加参数：仅 cli 模式生效，web 模式不读取、不参与启动（P1-2） ---
+# 只按空白分词、不做 shell 解析；拒绝 --conf 与白名单外字符，避免把任意字符串带进 exec。
 extra_args="$(pv 'extra_args')"
-if [[ -n "${extra_args}" ]]; then
+if [[ "${mode}" != "web" && -n "${extra_args}" ]]; then
+    if [[ "${extra_args}" == *--conf* ]] || printf '%s' "${extra_args}" | grep -qE '[^A-Za-z0-9_./:=@+,[:space:]-]'; then
+        echo "[ERROR] 附加参数含 --conf 或白名单外的字符，已拒绝。只填原生参数（单行、空格分隔），加载项不做 shell 解析。" >&2
+        exit 1
+    fi
     read -r -a extra_arr <<< "${extra_args}"
     args+=( "${extra_arr[@]}" )
 fi
 
 # 日志不打印组网编号 / 密码 / 订阅链接 / 附加参数内容
-if [[ -n "${extra_args}" ]]; then
+if [[ "${mode}" == "web" ]]; then
+    bashio::log.info "网卡模式=${device_mode} 附加参数=web 模式不适用"
+elif [[ -n "${extra_args}" ]]; then
     bashio::log.info "网卡模式=${device_mode} 参数项=${#args[@]} 附加参数=已设置（内容不打印）"
 else
     bashio::log.info "网卡模式=${device_mode} 参数项=${#args[@]} 附加参数=无"
@@ -361,11 +365,68 @@ fi
 bashio::log.info "启动后请在日志里查看分配到的虚拟 IP，用 http://<虚拟IP>:<HA端口> 访问 HA"
 
 if [[ "${mode}" == "web" ]]; then
-    # ---- web 模式：复用上面的 toml_item / toml_array_csv / toml_array_lines 生成器 ----
-    # 把当前生效的那套配置写成完整 FileConfig TOML。键名按 v2.0.11 FileConfig
-    # （与 README「官方字段」一列一致）：token→network_code、virtual_ip→ip、compression→compress；
-    # tunnel_addr 是 CLI 专属、FileConfig 无此键，故跳过；extra_args / startup_delay 是加载项辅助项，不写入。
-    # 上面为 cli 拼的 args / conf_file 在 web 模式下不参与启动（cli 段保持 0.3.7 原样，零回归）。
+    # ---- web 模式（方案 B）----
+    # vnt2_web 的监听地址与鉴权只认命令行 --addr / --token，写进 TOML 不生效；
+    # 这里把 web_auth / web_* 全部改走命令行，TOML 只写 StartConfig 支持的组网字段。
+    # CONFIG_DIR 固定为相对目录 vnt_config：先 cd /data，再把 TOML 生成到
+    # /data/vnt_config/，--conf 用相对路径，保证网页「配置管理」读写的就是启动用的那一份。
+
+    # --- web 专属字段（顶层可选，只在 web 分支读取；cli 分支不读，零回归）---
+    web_auth="token"
+    if bashio::config.has_value 'web_auth'; then
+        _wa="$(bashio::config 'web_auth')"
+        if [[ -n "${_wa}" ]]; then web_auth="${_wa}"; fi
+    fi
+    if [[ "${web_auth}" != "token" && "${web_auth}" != "none" ]]; then
+        bashio::log.warning "未知 web_auth「${web_auth}」，按 token 启动"
+        web_auth="token"
+    fi
+
+    web_addr="0.0.0.0"
+    if bashio::config.has_value 'web_addr'; then
+        _waddr="$(bashio::config 'web_addr')"
+        if [[ -n "${_waddr}" ]]; then web_addr="${_waddr}"; fi
+    fi
+
+    web_port=19099
+    if bashio::config.has_value 'web_port'; then
+        _wp="$(bashio::config 'web_port')"
+        if [[ "${_wp}" =~ ^[0-9]+$ ]] && (( 10#${_wp} >= 1 && 10#${_wp} <= 65535 )); then
+            web_port=$((10#${_wp}))
+        elif [[ -n "${_wp}" ]]; then
+            bashio::log.warning "web_port「${_wp}」不是 1-65535 的有效端口，回退默认 19099"
+        fi
+    fi
+
+    web_api_token=""
+    if bashio::config.has_value 'web_api_token'; then
+        web_api_token="$(bashio::config 'web_api_token')"
+    fi
+
+    # 工作目录：vnt2_web 的 CONFIG_DIR 是相对目录 vnt_config，必须落在 /data 下
+    cd /data || { echo "[ERROR] 无法进入 /data，web 模式无法生成配置。" >&2; exit 1; }
+    mkdir -p vnt_config
+    chmod 700 vnt_config
+
+    # --- 多 server 未指定虚拟 IP：上游 StartConfig::validate 要求 ip，启动前明确报错（P1-3）---
+    _server_json=""
+    if [[ -n "${PROFILE_JSON}" ]]; then
+        _server_json="$(printf '%s' "${PROFILE_JSON}" \
+            | jq -c '[.server // empty | tostring | split(",")[] | select(length>0)]' 2>/dev/null || true)"
+    else
+        _server_json="$(bashio::config 'server' \
+            | jq -c 'if type=="array" then [.[] | select(length>0)] else [tostring | select(length>0)] end' 2>/dev/null || true)"
+    fi
+    _server_cnt="$(printf '%s' "${_server_json}" | jq -r 'length' 2>/dev/null || echo 0)"
+    _vip="$(pv 'virtual_ip')"
+    if (( _server_cnt > 1 )) && [[ -z "${_vip}" ]]; then
+        echo "[ERROR] 配置了多条 server（${_server_cnt} 条）但未填写「虚拟 IP」；vnt2_web 的 StartConfig 校验会失败。请到配置页补上虚拟 IP 后重启加载项。" >&2
+        exit 1
+    fi
+
+    # ---- StartConfig TOML 生成器（复用 toml_item / toml_array_csv / toml_array_lines）----
+    # 键名按 v2.0.11 StartConfig：token→network_code、virtual_ip→ip、compression→compress；
+    # tunnel_addr 为数组；StartConfig 无 ctrl_port / web_*，一律不写（P1-1）。
     web_conf_lines=()
 
     # 字符串标量
@@ -385,8 +446,8 @@ if [[ "${mode}" == "web" ]]; then
     [[ -z "${_dm}" ]] && _dm="tun"
     web_conf_lines+=( "device_mode = $(toml_item "${_dm}")" )
 
-    # 整数标量
-    for spec in 'mtu:mtu' 'tunnel_port:tunnel_port' 'ctrl_port:ctrl_port'; do
+    # 整数标量（StartConfig 无 ctrl_port，故不再写）
+    for spec in 'mtu:mtu' 'tunnel_port:tunnel_port'; do
         _k="${spec%%:*}"; _fk="${spec##*:}"
         _v="$(pv "${_k}")"
         [[ -z "${_v}" ]] && continue
@@ -405,15 +466,7 @@ if [[ "${mode}" == "web" ]]; then
         [[ "${_v}" == "true" ]] && web_conf_lines+=( "${_fk} = true" )
     done
 
-    # server：扁平模式是 HA "- str" 列表（JSON 数组），预设模式是逗号分隔标量。
-    # 统一转成 JSON 数组再逐项输出，避免按空格分词破坏地址中的特殊字符。
-    if [[ -n "${PROFILE_JSON}" ]]; then
-        _server_json="$(printf '%s' "${PROFILE_JSON}" \
-            | jq -c '[.server // empty | tostring | split(",")[] | select(length>0)]' 2>/dev/null || true)"
-    else
-        _server_json="$(bashio::config 'server' \
-            | jq -c 'if type=="array" then [.[] | select(length>0)] else [tostring | select(length>0)] end' 2>/dev/null || true)"
-    fi
+    # server 数组（上面已算好 _server_json）
     if [[ -n "${_server_json}" && "${_server_json}" != "[]" ]]; then
         _fil=""
         while IFS= read -r _p; do
@@ -427,8 +480,14 @@ if [[ "${mode}" == "web" ]]; then
         [[ -n "${_fil}" ]] && web_conf_lines+=( "server = [ ${_fil} ]" )
     fi
 
-    # 其余数组字段：统一复用 toml_array_csv / toml_array_lines 生成器，
-    # 不再在此处按空格拆词——原先的 `for _p in ${_s}` 会把含空格的值拆坏。
+    # tunnel_addr：StartConfig 里是数组（CLI 里才是重复 --tunnel-addr）
+    _ta="$(pv 'tunnel_addr')"
+    if [[ -n "${_ta}" ]]; then
+        _ta_arr="$(toml_array_csv "${_ta}")"
+        [[ "${_ta_arr}" != "[]" ]] && web_conf_lines+=( "tunnel_addr = ${_ta_arr}" )
+    fi
+
+    # 其余数组字段（StartConfig 与 FileConfig 同名的数组；ctrl_port / web_* 不存在，不写）
     for spec in \
         'peer_address:csv' 'turn:lines' 'punch_model:lines' \
         'input:csv' 'output:csv' 'subnet_mapping:lines' 'port_mapping:csv' \
@@ -445,28 +504,57 @@ if [[ "${mode}" == "web" ]]; then
         web_conf_lines+=( "${_k} = ${_arr}" )
     done
 
-    # web 管理页专属配置（顶层可选字段，直接读顶层、不从预设继承）
-    [[ -n "${web_addr}" ]] && web_conf_lines+=( "web_addr = $(toml_item "${web_addr}")" )
-    if [[ "${web_port}" =~ ^[0-9]+$ ]] && (( 10#${web_port} >= 1 && 10#${web_port} <= 65535 )); then
-        web_conf_lines+=( "web_port = ${web_port}" )
-    elif [[ -n "${web_port}" ]]; then
-        bashio::log.warning "web_port「${web_port}」不是 1-65535 的有效端口，已忽略"
-    fi
-    [[ -n "${web_api_token}" ]] && web_conf_lines+=( "web_api_token = $(toml_item "${web_api_token}")" )
-
-    # 写临时 FileConfig：容器内 /tmp，权限 600；含组网编号/密码，不打印内容、不进日志
-    web_conf_file="/tmp/vnt2_addon_webconf.toml"
+    # 写 StartConfig：/data/vnt_config/ 下、权限 600；含组网编号/密码，内容不打印、不进日志。
+    # 刻意不删除：网页「配置管理」和后续重启都要复用这一份（exec 后 trap 无法清理，收敛到受控目录）。
+    web_conf_file="vnt_config/vnt2_addon_startconf.toml"
     (
         umask 077
         {
-            echo "# VNT2 add-on web mode: full FileConfig (v2.0.11)"
+            echo "# VNT2 add-on web mode: StartConfig TOML (v2.0.11)"
             printf '%s\n' "${web_conf_lines[@]}"
         } > "${web_conf_file}"
         chmod 600 "${web_conf_file}"
     )
 
-    bashio::log.info "运行模式=web：完整 FileConfig 已写入临时文件（权限 600，内容不打印），启动 vnt2_web"
-    exec /usr/local/bin/vnt2_web --conf "${web_conf_file}"
+    # --- 管理页令牌：token 档自动生成并持久化，none 档不设令牌 ---
+    web_args=( --addr "${web_addr}:${web_port}" --conf "${web_conf_file}" )
+    _token_file="/data/vnt2_web_token"
+    _url_host="${web_addr}"
+    if [[ "${web_addr}" == "0.0.0.0" || "${web_addr}" == "::" ]]; then
+        _url_host="<HA主机IP>"
+    fi
+
+    if [[ "${web_auth}" == "none" ]]; then
+        bashio::log.warning "============================================================"
+        bashio::log.warning "web_auth=none：管理页没有启用任何鉴权，任何能访问该端口的人都能操作组网！"
+        bashio::log.warning "监听 ${web_addr}:${web_port}（host_network，端口直接落在 HA 主机上，没有 ingress 鉴权）。"
+        bashio::log.warning "仅在可信网络里使用；生产环境请改回 web_auth=token。"
+        bashio::log.warning "============================================================"
+        bashio::log.info "运行模式=web：StartConfig 已写入 /data/vnt_config/（权限 600，内容不打印），启动 vnt2_web（无令牌）"
+        bashio::log.info "管理页地址：http://${_url_host}:${web_port}/"
+    else
+        if [[ -z "${web_api_token}" ]]; then
+            if [[ -s "${_token_file}" ]]; then
+                web_api_token="$(cat "${_token_file}")"
+                bashio::log.info "管理页令牌沿用 /data/vnt2_web_token 中已保存的值"
+            else
+                web_api_token="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
+                if [[ ${#web_api_token} -lt 16 ]]; then
+                    web_api_token="$(date +%s%N)-$$-${RANDOM}${RANDOM}"
+                fi
+                ( umask 077; printf '%s' "${web_api_token}" > "${_token_file}"; chmod 600 "${_token_file}" )
+                bashio::log.info "已自动生成管理页令牌并保存到 /data/vnt2_web_token（权限 600，重启后不变）"
+            fi
+        fi
+        web_args+=( --token "${web_api_token}" )
+        bashio::log.info "运行模式=web：StartConfig 已写入 /data/vnt_config/（权限 600，内容不打印），启动 vnt2_web（令牌鉴权）"
+        bashio::log.info "管理页完整地址（含令牌，复制即可打开）：http://${_url_host}:${web_port}/?token=${web_api_token}"
+    fi
+    if [[ "${web_addr}" == "0.0.0.0" || "${web_addr}" == "::" ]]; then
+        bashio::log.info "上面地址里的 <HA主机IP> 请换成 HA 主机的实际 IP；0.0.0.0 只表示监听所有网卡。"
+    fi
+
+    exec /usr/local/bin/vnt2_web "${web_args[@]}"
 else
     bashio::log.info "运行模式=cli：启动 vnt2_cli"
     exec /usr/local/bin/vnt2_cli "${args[@]}"

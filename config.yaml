@@ -1,5 +1,5 @@
 name: "VNT2 组网 · 外网访问 HA"
-version: "0.3.10"
+version: "0.3.11"
 slug: "vnt2_node"
 description: "让 Home Assistant 主机加入 VNT2 虚拟网络，通过虚拟 IP 从外网访问 HA"
 url: "https://github.com/vnt-dev/vnt"
@@ -22,7 +22,7 @@ devices:
 privileged:
   - NET_ADMIN
 
-# host_network 与 ingress 互斥；本加载项无 Web UI
+# host_network 与 ingress 互斥，故 ingress: false；web 模式由 vnt2_web 提供 Web UI，但本加载项不通过 HA ingress 暴露
 ingress: false
 
 # 只给非敏感项默认值；组网编号必填，其余可调项留空即纯入网
@@ -35,6 +35,8 @@ options:
   startup_delay: 0
   # 运行模式：cli（默认）跑 vnt2_cli，web 跑 vnt2_web；改的是启动形态，改完需重启加载项
   mode: cli
+  # web 管理页鉴权方式：token（默认）/ none；仅 web 模式生效，见下方 schema 说明
+  web_auth: token
 
 # 字段名以 vnt2_cli v2.0.11 src/args_config.rs 的 FileConfig / Args 为准，
 # 覆盖全部 35 个可调 FileConfig 字段（弃用的 no_tun 不提供）；
@@ -49,7 +51,8 @@ options:
 #    完全退回上面的扁平字段，行为与 0.2.x 一致。预设内多值字段用「标量字符串」保存：
 #    server/peer_address/input/output/port_mapping/udp_stun/tcp_stun 用英文逗号分隔，
 #    turn/punch_model/subnet_mapping 仍用换行分隔（值内含逗号），由 run.sh 转成 TOML 数组。
-#    凭据（token/password/subscription）按预设各自独立，只走命令行、不写 TOML、不进日志。
+#    凭据（token/password/subscription）按预设各自独立；cli 模式只走命令行、不写 TOML、不进日志，
+#    web 模式会写进 /data/vnt_config/ 下的 StartConfig TOML 供管理页读写。
 schema:
   # --- 多套配置（0.3.0 新增；0.3.2 起移到 schema 第一位（配置页「选项」下方）） ---
   # 每条预设 = 一套完整配置；enabled 勾选后由 run.sh 选用（取第一条 enabled=true），
@@ -57,10 +60,10 @@ schema:
   profiles:
     - name: str?                    # 预设名称，仅用于辨认与日志
       enabled: bool?                # 勾选后启用本预设；多条同时勾选时只用第一条
-      token: str?                   # 组网编号（必填才可用；不写文件、不进日志）
+      token: str?                   # 组网编号（必填才可用；cli 不落盘，web 写入 StartConfig TOML）
       server: str?                  # 服务端地址，英文逗号分隔多个（run.sh 转 TOML 数组）
-      subscription: str?            # 订阅链接（凭据，不写文件、不进日志）
-      password: password?           # 组网密码（凭据，不写文件、不进日志）
+      subscription: str?            # 订阅链接（凭据，cli 不落盘，web 写入 StartConfig TOML）
+      password: password?           # 组网密码（凭据，cli 不落盘，web 写入 StartConfig TOML）
       cert_mode: str?
       device_name: str?
       device_id: str?
@@ -154,18 +157,23 @@ schema:
   udp_stun: str?                  # udp_stun UDP STUN 地址，逗号分隔多个，写入 TOML
   tcp_stun: str?                  # tcp_stun TCP STUN 地址，逗号分隔多个，写入 TOML
   # --- 加载项辅助（非 FileConfig 字段） ---
-  extra_args: str?                # 附加原生命令行参数，原样透传
+  extra_args: str?                # 附加原生命令行参数，仅 cli 生效（白名单校验，web 忽略）
   startup_delay: int(0,300)       # 开机延迟秒数
 
   # --- 运行模式（0.3.8 新增；顶层字段，不写入 profiles 预设）---
   # mode 决定启动时跑哪个工作形态，不是运行时热切换；改完需重启加载项。
-  # cli：保持现有拼参 exec vnt2_cli；web：把当前生效配置写成完整 FileConfig TOML，经 --conf 喂给 vnt2_web。
+  # cli：保持现有拼参 exec vnt2_cli；web：把当前生效配置写成 StartConfig TOML，经 --conf 喂给 vnt2_web。
   # 同机同编号只能跑一个客户端，run.sh 严格二选一。
-  # web_* 为可选类型且不给默认值，配置页由「显示未使用的可选配置选项」开关折叠。
+  # web 专属字段只在 web 分支读取（cli 分支不读）；均为可选类型且不给默认值，
+  # 配置页由「显示未使用的可选配置选项」开关折叠。
   # ingress / ports / webui 为静态键，按 A 方案原讨论保持不暴露。
   mode: list(cli|web)
-  # 安全：host_network 下 web_addr=0.0.0.0 会把管理页暴露到 HA 主机所有网卡，
-  # 必须配合 web_api_token 使用；无必要请留空或填 127.0.0.1。
-  web_addr: str?                  # vnt2_web 管理页监听地址，示例 0.0.0.0
-  web_port: int?                  # vnt2_web 管理页监听端口，范围 1-65535，非法值忽略
-  web_api_token: password?        # vnt2_web 管理页 API 凭据（强烈建议设置）
+  # web_auth：管理页鉴权方式。token（默认）带 --token 启动，令牌留空时自动生成并
+  # 持久化到 /data/vnt2_web_token（权限 600）；none 不带 --token 并在日志里打风险警告。
+  web_auth: list(token|none)
+  # 监听地址/端口/令牌均走 vnt2_web 命令行 --addr / --token，不写进 StartConfig TOML。
+  # host_network 下 web_addr 默认 0.0.0.0 会把管理页暴露到 HA 主机所有网卡，
+  # 请确认只有可信网络能访问；无必要改成 127.0.0.1。
+  web_addr: str?                  # 管理页监听地址，默认 0.0.0.0，走 --addr
+  web_port: int?                  # 管理页监听端口，默认 19099，范围 1-65535 由 run.sh 校验
+  web_api_token: password?        # 管理页 API 令牌，留空自动生成并写 /data/vnt2_web_token

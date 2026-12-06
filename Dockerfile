@@ -31,8 +31,8 @@ RUN set -eux; \
     install -m 0755 "${VNT_CLI}" /usr/local/bin/vnt2_cli; \
     install -m 0755 "${VNT_WEB}" /usr/local/bin/vnt2_web; \
     rm -rf /tmp/vnt2.zip /opt/vnt2; \
-    /usr/local/bin/vnt2_cli -h >/dev/null 2>&1 || true; \
-    /usr/local/bin/vnt2_web -h >/dev/null 2>&1 || true
+    /usr/local/bin/vnt2_cli -h >/dev/null 2>&1; \
+    /usr/local/bin/vnt2_web -h >/dev/null 2>&1
 
 COPY run.sh /
 RUN chmod a+x /run.sh
