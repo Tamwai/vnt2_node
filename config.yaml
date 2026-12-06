@@ -1,5 +1,5 @@
 name: "VNT2 组网 · 外网访问 HA"
-version: "0.3.9"
+version: "0.3.10"
 slug: "vnt2_node"
 description: "让 Home Assistant 主机加入 VNT2 虚拟网络，通过虚拟 IP 从外网访问 HA"
 url: "https://github.com/vnt-dev/vnt"
