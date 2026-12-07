@@ -93,7 +93,7 @@ if [[ "${mode}" != "cli" && "${mode}" != "web" ]]; then
     mode="cli"
 fi
 
-# web_auth / web_* 为 web 模式专属字段，统一挪到下方 web 分支内读取（cli 分支不读，零回归）。
+# web_* 为 web 模式专属字段，统一挪到下方 web 分支内读取（cli 分支不读，零回归）。
 
 token="$(pv 'token')"
 delay="$(pv 'startup_delay')"
@@ -365,21 +365,11 @@ bashio::log.info "启动后请在日志里查看分配到的虚拟 IP，用 http
 if [[ "${mode}" == "web" ]]; then
     # ---- web 模式（方案 B）----
     # vnt2_web 的监听地址与鉴权只认命令行 --addr / --token，写进 TOML 不生效；
-    # 这里把 web_auth / web_* 全部改走命令行，TOML 只写 StartConfig 支持的组网字段。
+    # 这里把 web_* 全部改走命令行，TOML 只写 StartConfig 支持的组网字段。
     # CONFIG_DIR 固定为相对目录 vnt_config：先 cd /data，再把 TOML 生成到
     # /data/vnt_config/，--conf 用相对路径，保证网页「配置管理」读写的就是启动用的那一份。
 
     # --- web 专属字段（顶层可选，只在 web 分支读取；cli 分支不读，零回归）---
-    web_auth="token"
-    if bashio::config.has_value 'web_auth'; then
-        _wa="$(bashio::config 'web_auth')"
-        if [[ -n "${_wa}" ]]; then web_auth="${_wa}"; fi
-    fi
-    if [[ "${web_auth}" != "token" && "${web_auth}" != "none" ]]; then
-        bashio::log.warning "未知 web_auth「${web_auth}」，按 token 启动"
-        web_auth="token"
-    fi
-
     web_addr="0.0.0.0"
     if bashio::config.has_value 'web_addr'; then
         _waddr="$(bashio::config 'web_addr')"
@@ -523,7 +513,7 @@ if [[ "${mode}" == "web" ]]; then
         chmod 600 "${web_conf_file}"
     )
 
-    # --- 管理页令牌：token 档自动生成并持久化，none 档不设令牌 ---
+    # --- 管理页令牌：留空生成新值，填固定值用配置页值；两种情况都持久化到令牌文件 ---
     web_args=( --addr "${web_addr}:${web_port}" --conf "${web_conf_file}" )
     _token_file="/data/vnt2_web_token"
     _url_host="${web_addr}"
@@ -531,32 +521,19 @@ if [[ "${mode}" == "web" ]]; then
         _url_host="<HA主机IP>"
     fi
 
-    if [[ "${web_auth}" == "none" ]]; then
-        bashio::log.warning "============================================================"
-        bashio::log.warning "web_auth=none：管理页没有启用任何鉴权，任何能访问该端口的人都能操作组网！"
-        bashio::log.warning "监听 ${web_addr}:${web_port}（host_network，端口直接落在 HA 主机上，没有 ingress 鉴权）。"
-        bashio::log.warning "仅在可信网络里使用；生产环境请改回 web_auth=token。"
-        bashio::log.warning "============================================================"
-        bashio::log.info "运行模式=web：StartConfig 已写入 /data/vnt_config/（权限 600，内容不打印），启动 vnt2_web（无令牌）"
-        bashio::log.info "管理页地址：http://${_url_host}:${web_port}/"
-    else
-        if [[ -z "${web_api_token}" ]]; then
-            if [[ -s "${_token_file}" ]]; then
-                web_api_token="$(cat "${_token_file}")"
-                bashio::log.info "管理页令牌沿用 /data/vnt2_web_token 中已保存的值"
-            else
-                web_api_token="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
-                if [[ ${#web_api_token} -lt 16 ]]; then
-                    web_api_token="$(date +%s%N)-$$-${RANDOM}${RANDOM}"
-                fi
-                ( umask 077; printf '%s' "${web_api_token}" > "${_token_file}"; chmod 600 "${_token_file}" )
-                bashio::log.info "已自动生成管理页令牌并保存到 /data/vnt2_web_token（权限 600，重启后不变）"
-            fi
+    if [[ -z "${web_api_token}" ]]; then
+        web_api_token="$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)"
+        if [[ ${#web_api_token} -lt 16 ]]; then
+            web_api_token="$(date +%s%N)-$$-${RANDOM}${RANDOM}"
         fi
-        web_args+=( --token "${web_api_token}" )
-        bashio::log.info "运行模式=web：StartConfig 已写入 /data/vnt_config/（权限 600，内容不打印），启动 vnt2_web（令牌鉴权）"
-        bashio::log.info "管理页完整地址（含令牌，复制即可打开）：http://${_url_host}:${web_port}/?token=${web_api_token}"
+        bashio::log.info "管理页令牌为空，已生成新的随机令牌并保存到 /data/vnt2_web_token（权限 600）"
+    else
+        bashio::log.info "管理页令牌使用配置页填写的固定值"
     fi
+    ( umask 077; printf '%s' "${web_api_token}" > "${_token_file}"; chmod 600 "${_token_file}" )
+    web_args+=( --token "${web_api_token}" )
+    bashio::log.info "运行模式=web：StartConfig 已写入 /data/vnt_config/（权限 600，内容不打印），启动 vnt2_web（令牌鉴权）"
+    bashio::log.info "管理页完整地址（含令牌，复制即可打开）：http://${_url_host}:${web_port}/?token=${web_api_token}"
     if [[ "${web_addr}" == "0.0.0.0" || "${web_addr}" == "::" ]]; then
         bashio::log.info "上面地址里的 <HA主机IP> 请换成 HA 主机的实际 IP；0.0.0.0 只表示监听所有网卡。"
     fi

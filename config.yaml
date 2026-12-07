@@ -1,5 +1,5 @@
 name: "VNT2 Node"
-version: "1.0.1"
+version: "1.0.2"
 slug: "vnt2_node"
 description: "让 Home Assistant 主机加入 VNT2 虚拟网络，通过虚拟 IP 从外网访问 HA / Join your Home Assistant host to a VNT2 virtual network and reach it remotely by virtual IP"
 url: "https://github.com/Tamwai/vnt2_node"
@@ -35,9 +35,7 @@ options:
   startup_delay: 0
   # 运行模式：cli（默认）跑 vnt2_cli，web 跑 vnt2_web；改的是启动形态，改完需重启加载项
   mode: cli
-  # web 管理页鉴权方式：token（默认）/ none；仅 web 模式生效，见下方 schema 说明
-  web_auth: token
-  # web 管理页 API 令牌：留空（默认）时由 run.sh 自动生成并持久化到 /data/vnt2_web_token；
+  # web 管理页 API 令牌：留空（默认）时由 run.sh 每次启动生成新令牌并写入 /data/vnt2_web_token；
   # 填固定值则每次启动都用该值。带默认值，配置页常驻显示，无需展开可选开关。
   web_api_token: ""
 
@@ -171,12 +169,9 @@ schema:
   # 配置页由「显示未使用的可选配置选项」开关折叠；web_api_token 为常驻字段，直接显示在配置页。
   # ingress / ports / webui 为静态键，按 A 方案原讨论保持不暴露。
   mode: list(cli|web)
-  # web_auth：管理页鉴权方式。token（默认）带 --token 启动，令牌留空时自动生成并
-  # 持久化到 /data/vnt2_web_token（权限 600）；none 不带 --token 并在日志里打风险警告。
-  web_auth: list(token|none)
   # 监听地址/端口/令牌均走 vnt2_web 命令行 --addr / --token，不写进 StartConfig TOML。
   # host_network 下 web_addr 默认 0.0.0.0 会把管理页暴露到 HA 主机所有网卡，
   # 请确认只有可信网络能访问；无必要改成 127.0.0.1。
   web_addr: str?                  # 管理页监听地址，默认 0.0.0.0，走 --addr
   web_port: int?                  # 管理页监听端口，默认 19099，范围 1-65535 由 run.sh 校验
-  web_api_token: password         # 管理页 API 令牌，常驻字段；留空自动生成并写 /data/vnt2_web_token
+  web_api_token: password         # 管理页 API 令牌，常驻字段；留空每次启动生成新值并写 /data/vnt2_web_token

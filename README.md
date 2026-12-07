@@ -143,7 +143,7 @@ profiles:
 
 `web` 模式下配置页另有下列可选字段，仅在 `web` 模式生效：
 
-- `web_auth`：管理页鉴权方式，`token`（默认）/ `none`。选择 `token` 且令牌留空时自动生成，保存至加载项数据目录 `/data/vnt2_web_token`（权限 600），重启后保持不变，并将带令牌的完整访问地址打印到日志；需固定令牌时填写 `web_api_token`。选择 `none` 时不设令牌，日志打印风险警告，仅限可信网络使用。
+- `web_api_token`：管理页 API 令牌。留空时每次启动生成新的随机令牌，写入 `/data/vnt2_web_token`（权限 600）并随带令牌的完整访问地址打印到日志；填固定值则每次启动都用该令牌。
 - `web_addr` / `web_port`：管理页监听地址与端口，默认 `0.0.0.0` / `19099`（配合 `host_network` 供局域网访问）。端口须在 1–65535 范围内，非法值回退默认值。
 - 不提供 `ingress` / `ports` / `webui`，管理页不经 HA 侧边栏暴露，直接访问 `http://<HA主机IP>:<web_port>/?token=<令牌>`。
 - 启动前将工作目录切换至 `/data`，配置文件生成于 `/data/vnt_config/`，`--conf` 使用相对路径，使网页「配置管理」读写的即为当前生效配置。
@@ -154,7 +154,7 @@ profiles:
 
 ## 七、安全说明
 
-- **`web` 模式默认启用令牌鉴权**（`web_auth=token`）。令牌留空时自动生成并写入 `/data/vnt2_web_token`，日志打印带令牌的完整访问地址，须妥善保管日志。改为 `web_auth=none` 后管理页无鉴权，日志打印醒目警告，仅限可信网络使用。`web_addr` 默认 `0.0.0.0`，加载项启用 `host_network`，端口直接监听在 HA 主机上，不受 HA ingress 鉴权保护；须确认仅可信网络可访问，必要时改为 `127.0.0.1`。
+- **`web` 模式始终启用令牌鉴权**。管理页令牌留空时每次启动生成新值并写入 `/data/vnt2_web_token`，日志打印带令牌的完整访问地址，须妥善保管日志；填固定值则每次启动复用同一令牌。`web_addr` 默认 `0.0.0.0`，加载项启用 `host_network`，端口直接监听在 HA 主机上，不受 HA ingress 鉴权保护；须确认仅可信网络可访问，必要时改为 `127.0.0.1`。
 - 组网编号、密码、订阅链接、附加参数的内容不打印到日志。例外：`web` 模式的管理页令牌写入 `/data/vnt2_web_token` 并随完整访问地址打印到日志；启动用的 `StartConfig` TOML 含组网编号 / 密码，保留在 `/data/vnt_config/` 供网页管理页读写。须确保加载项数据目录仅对可信主体开放。`cli` 模式下凭据通过命令行参数传递，同容器内进程理论上可读取命令行。
 - 点对网、端口映射、允许作为映射出口等字段会改变本机路由与转发行为。含义不明时保持留空。
 - `server` 留空（使用默认值）时连接公共服务端，便于体验；生产环境建议自建服务端并填入 `server`，避免组网凭据长期交由公共节点。
@@ -193,6 +193,7 @@ profiles:
 
 | 版本 | 摘要 |
 | --- | --- |
+| 1.0.2 | 删除管理页鉴权 `none` 档；令牌留空改为每次启动生成新值。 |
 | 1.0.1 | 调整加载项标题与 README 文案。 |
 | 1.0.0 | 首个稳定版本，版本号由 0.3.11 升至 1.0.0；修复 web 模式 server 读取与令牌输入框折叠问题，新增 MIT 许可证与离线安装包，配置页文案订正。 |
 | 0.3.11 | web 模式鉴权与配置路径调整，文档订正。 |
@@ -363,7 +364,7 @@ The top-level "Run mode" field selects the program to start; the default is `cli
 
 The following optional fields are available only in `web` mode:
 
-- `web_auth`: management page authentication, `token` (default) / `none`. With `token` and an empty token, one is generated automatically, saved to `/data/vnt2_web_token` (mode 600), and preserved across restarts; the full access URL including the token is printed to the log. Set `web_api_token` to fix the token. With `none`, no token is set, a warning is logged, and use is restricted to trusted networks.
+- `web_api_token`: API token for the management page. When empty, a fresh random token is generated on every start, written to `/data/vnt2_web_token` (mode 600), and the full access URL including the token is printed to the log; set a fixed value to reuse the same token on every start.
 - `web_addr` / `web_port`: listen address and port of the management page, default `0.0.0.0` / `19099` (with `host_network` for LAN access). The port must be in 1–65535; invalid values fall back to the default.
 - `ingress` / `ports` / `webui` are not exposed. The management page is not available through the HA sidebar; open `http://<HA-host-IP>:<web_port>/?token=<token>` directly.
 - Before startup the working directory is switched to `/data` and the configuration file is written under `/data/vnt_config/`, with `--conf` using a relative path, so the Web UI "Configuration management" reads and writes the configuration actually in use.
@@ -374,7 +375,7 @@ The following optional fields are available only in `web` mode:
 
 ## 7. Security notes
 
-- **`web` mode enables token authentication by default** (`web_auth=token`). When the token is empty, one is generated and written to `/data/vnt2_web_token`; the full access URL including the token is printed to the log and the log must be protected. With `web_auth=none` the management page has no authentication, a prominent warning is logged, and use is restricted to trusted networks. `web_addr` defaults to `0.0.0.0`; with `host_network` the port is bound directly on the HA host and is not protected by HA ingress authentication. Verify that only trusted networks can reach it; use `127.0.0.1` if remote access is unnecessary.
+- **`web` mode always enables token authentication**. When the token field is empty, a fresh token is generated on every start and written to `/data/vnt2_web_token`; the full access URL including the token is printed to the log and the log must be protected. Setting a fixed value reuses the same token on every start. `web_addr` defaults to `0.0.0.0`; with `host_network` the port is bound directly on the HA host and is not protected by HA ingress authentication. Verify that only trusted networks can reach it; use `127.0.0.1` if remote access is unnecessary.
 - Network code, password, subscription URL, and extra arguments are not printed to the log. Exceptions: in `web` mode the management token is written to `/data/vnt2_web_token` and printed with the full access URL; the startup `StartConfig` TOML contains the network code / password and remains under `/data/vnt_config/` for the Web management page to read and write. Ensure the add-on data directory is accessible only to trusted parties. In `cli` mode credentials are passed as command-line arguments and are theoretically visible to other processes in the same container.
 - Network-to-network, port mapping, and "allow as mapping exit" fields change host routing and forwarding. Leave them empty unless their meaning is clear.
 - An empty `server` (using the default) connects to the public server for evaluation. For production, self-host a server and set `server` accordingly rather than leaving credentials with a public node long term.
@@ -413,6 +414,7 @@ When changing `VNT2_VERSION` in `Dockerfile`, both `VNT2_SHA256_*` values must b
 
 | Version | Summary |
 | --- | --- |
+| 1.0.2 | Removed the `none` authentication option; an empty token now generates a new value on every start. |
 | 1.0.1 | Adjusted the add-on title and README wording. |
 | 1.0.0 | First stable release, bumped from 0.3.11; fixed web-mode server parsing and collapsed token field, added MIT license and offline archive, configuration page wording corrections. |
 | 0.3.11 | Web mode authentication and configuration path changes; documentation corrections. |

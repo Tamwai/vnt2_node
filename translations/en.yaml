@@ -234,9 +234,6 @@ configuration:
   mode:
     name: "[Add-on] Run mode"
     description: "Required, defaults to cli. Selects which workload starts: cli runs the vnt2_cli client (identical to 0.3.7), web runs vnt2_web and feeds the StartConfig TOML via --conf. Only one client can run per network code on a host, so the two are strictly exclusive. This is a start-up mode, not a runtime switch; restart the add-on after changing it."
-  web_auth:
-    name: "[Add-on] Web UI authentication"
-    description: "Optional, web mode only, defaults to token. Shown directly on the configuration page. In token mode vnt2_web starts with --token: if the token is left empty it is generated automatically and stored in /data/vnt2_web_token (mode 600), kept across restarts, and the full access URL is printed to the log; set 'Web UI API token' to fix your own. In none mode no token is used, the management page has no authentication, a risk warning is logged, and it should only be used on a trusted network."
   web_addr:
     name: "[Add-on] Web UI listen address"
     description: "Optional, web mode only. Listen address of the management page, passed to vnt2_web via the command line --addr; defaults to 0.0.0.0 to allow LAN access together with host_network. Security advice: 0.0.0.0 exposes the page on every interface of the HA host, so make sure only trusted networks can reach the port; use 127.0.0.1 if LAN access is not needed. This is an optional setting, collapsed by default under the 'Show unused optional configuration options' switch."
@@ -245,4 +242,4 @@ configuration:
     description: "Optional, web mode only. Listen port of the management page, passed to vnt2_web via the command line --addr; defaults to 19099. Must be between 1 and 65535; run.sh falls back to the default port for an invalid value. This is an optional setting, collapsed by default under the 'Show unused optional configuration options' switch."
   web_api_token:
     name: "[Add-on] Web UI API token"
-    description: "Web mode only, shown directly on the configuration page. API token for the vnt2_web management page, passed to vnt2_web as the value of --token (it is a credential, not a flag or switch). When left empty and web_auth=token, a token is generated automatically, stored in /data/vnt2_web_token (mode 600), printed with the full access URL in the log, and kept across restarts; set it here to fix your own. Security advice: keep the log and the token private; if the page listens on a public address, make sure only trusted networks can reach the port."
+    description: "Web mode only, shown directly on the configuration page. API token for the vnt2_web management page, passed to vnt2_web as the value of --token (it is a credential, not a flag or switch). When left empty, a fresh random token is generated on every start, stored in /data/vnt2_web_token (mode 600), and printed with the full access URL in the log; set a fixed value here to reuse the same token on every start. Security advice: keep the log and the token private; if the page listens on a public address, make sure only trusted networks can reach the port."
