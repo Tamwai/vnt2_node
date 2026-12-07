@@ -193,7 +193,7 @@ profiles:
 
 | 版本 | 摘要 |
 | --- | --- |
-| 1.0.1 | 缩短加载项标题与仓库显示名；README 合并中英内容，语言切换改为页内锚点。 |
+| 1.0.1 | 调整加载项标题与 README 文案。 |
 | 1.0.0 | 首个稳定版本，版本号由 0.3.11 升至 1.0.0；修复 web 模式 server 读取与令牌输入框折叠问题，新增 MIT 许可证与离线安装包，配置页文案订正。 |
 | 0.3.11 | web 模式鉴权与配置路径调整，文档订正。 |
 | 0.3.10 | 版本号递增，用于验证自定义仓库在线更新链路。 |
@@ -413,7 +413,7 @@ When changing `VNT2_VERSION` in `Dockerfile`, both `VNT2_SHA256_*` values must b
 
 | Version | Summary |
 | --- | --- |
-| 1.0.1 | Shortened the add-on title and repository display name; merged bilingual README content and switched to in-page language anchors. |
+| 1.0.1 | Adjusted the add-on title and README wording. |
 | 1.0.0 | First stable release, bumped from 0.3.11; fixed web-mode server parsing and collapsed token field, added MIT license and offline archive, configuration page wording corrections. |
 | 0.3.11 | Web mode authentication and configuration path changes; documentation corrections. |
 | 0.3.10 | Version bump only, used to verify custom repository online updates. |
