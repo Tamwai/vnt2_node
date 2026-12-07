@@ -45,7 +45,7 @@ VNT2 组网 · 外网访问 HA
 3. 在加载项商店点击右上角「检查更新」，在「本地加载项」中找到「VNT2 Node」。
 4. 点击「安装」。
 
-首次安装需构建镜像并下载 VNT2 客户端。两种方式安装完成后的配置与使用方法一致。本地目录方式不支持自动更新，每次升级需手动复制文件。离线压缩包适合无外网环境或无法添加自定义仓库的 HA 实例。
+首次安装需拉取基础镜像并下载 VNT2 客户端，因此需要联网。两种方式安装完成后的配置与使用方法一致。本地目录方式不支持自动更新，每次升级需手动复制文件。离线压缩包适合无法添加自定义仓库的 HA 实例，但不能用于完全无外网的环境。
 
 ---
 
@@ -265,7 +265,7 @@ Choose one of the following methods. The custom repository is recommended becaus
 3. Click "Check for updates" in the Add-on Store and find "VNT2 Node" under "Local add-ons".
 4. Click "Install".
 
-The first installation builds the image and downloads the VNT2 client. Both methods produce the same configuration and usage. The local directory method does not support automatic updates; each upgrade requires copying files manually. The offline archive suits HA instances without internet access or unable to add custom repositories.
+The first installation pulls the base image and downloads the VNT2 client, so internet access is required. Both methods produce the same configuration and usage. The local directory method does not support automatic updates; each upgrade requires copying files manually. The offline archive suits HA instances that cannot add custom repositories, but not fully offline environments.
 
 ---
 
