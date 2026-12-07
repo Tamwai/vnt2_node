@@ -1,5 +1,5 @@
 # 仓库清单：用于把本仓库作为 HA 自定义仓库添加（也能直接拷到 /addons/local/vnt2_node/ 本地部署）。
 # 自定义仓库地址：https://github.com/Tamwai/vnt2_node
-name: "VNT2 Node · VNT2 组网 · 外网访问 HA"
+name: "VNT2 Node"
 url: "https://github.com/Tamwai/vnt2_node"
 maintainer: "TamWai"

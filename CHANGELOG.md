@@ -1,5 +1,11 @@
 # 版本记录
 
+## 1.0.1
+- 缩短加载项标题与仓库显示名。
+
+**English:**
+- Shortened the add-on title and repository display name.
+
 ## 1.0.0
 - 修复 `web` 模式多条服务端地址读取失败，兼容 bashio 返回换行纯文本的情况。
 - 修复管理页 API 令牌输入框默认被折叠、无法直接填写的问题。
