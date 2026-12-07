@@ -4,6 +4,9 @@
 
 ![Supports aarch64 Architecture][aarch64-shield]
 ![Supports amd64 Architecture][amd64-shield]
+![Project Maintenance][maintenance-shield]
+![Version][version-shield]
+![MIT License][license-shield]
 
 ## About
 
@@ -15,3 +18,6 @@
 
 [aarch64-shield]: https://img.shields.io/badge/aarch64-yes-success
 [amd64-shield]: https://img.shields.io/badge/amd64-yes-success
+[maintenance-shield]: https://img.shields.io/badge/Maintained-yes-success
+[version-shield]: https://img.shields.io/github/v/tag/Tamwai/vnt2_node?label=Version&sort=semver
+[license-shield]: https://img.shields.io/github/license/Tamwai/vnt2_node?label=License
