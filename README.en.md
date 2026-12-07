@@ -1,4 +1,4 @@
-# VNT2 Networking · Remote Access to HA
+# VNT2 Node
 
 [简体中文](README.md) | English
 
@@ -28,14 +28,14 @@ Choose one of the following methods. The custom repository is recommended becaus
 2. Open the three-dot menu ⋮ at the top right → "Repositories".
 3. Enter `https://github.com/Tamwai/vnt2_node` and click "Add".
 4. Open ⋮ again → "Reload" and wait for the page to refresh.
-5. Find "VNT2 Networking · Remote Access to HA" in the store, open it, and click "Install".
+5. Find "VNT2 Node" in the store, open it, and click "Install".
 
 > Custom repositories must be public. Supervisor clones them anonymously and offers no credential prompt, so a private repository cannot be added.
 
 ### Method B: Local directory
 
 1. Copy the files in this directory to `/addons/local/vnt2_node/` on HA (on HAOS, use the Samba share `\\<HA-IP>\addons\local\vnt2_node\`).
-2. Click "Check for updates" in the Add-on Store and find "VNT2 Networking · Remote Access to HA" under "Local add-ons".
+2. Click "Check for updates" in the Add-on Store and find "VNT2 Node" under "Local add-ons".
 3. Click "Install".
 
 The first installation builds the image and downloads the VNT2 client. Both methods produce the same configuration and usage. The local directory method does not support automatic updates; each upgrade requires copying files manually.
