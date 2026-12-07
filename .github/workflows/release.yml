@@ -27,8 +27,12 @@ jobs:
           set -euo pipefail
           VERSION="${{ steps.ver.outputs.version }}"
           ZIP="vnt2_node-${VERSION}.zip"
-          mapfile -t FILES < <(git ls-files | grep -v '^\.github/')
-          zip -q -9 "$ZIP" "${FILES[@]}"
+          # 打包加载项目录 vnt2_node/ 的全部跟踪文件（zip 内平铺），
+          # 目录内已含 LICENSE，仓库根另有一份仅供 GitHub 许可识别
+          STAGE="$(mktemp -d)"
+          git ls-files vnt2_node/ | rsync -R --files-from=- . "$STAGE/"
+          (cd "$STAGE" && zip -q -9 -r "$OLDPWD/$ZIP" .)
+          rm -rf "$STAGE"
           echo "ARCHIVE=$ZIP" >> "$GITHUB_ENV"
           echo "Built $ZIP"
           unzip -l "$ZIP"
@@ -41,7 +45,7 @@ jobs:
             $0 == "## " v { found = 1; next }
             found && /^## / { exit }
             found { print }
-          ' CHANGELOG.md | sed '/./,$!d' > release-notes.md
+          ' vnt2_node/CHANGELOG.md | sed '/./,$!d' > release-notes.md
           if [ ! -s release-notes.md ]; then
             {
               echo "VNT2 Node $VERSION"

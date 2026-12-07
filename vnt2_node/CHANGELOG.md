@@ -3,10 +3,12 @@
 ## 1.0.2
 - 删除管理页鉴权方式里的 `none` 档：上游 `vnt2_web` 不支持无鉴权，`none` 实际会生成随机令牌。
 - 管理页令牌留空时改为每次启动生成新令牌，不再沿用上次保存的值；填固定值则每次启动复用同一令牌。令牌仍随完整访问地址打印到日志。
+- 加载项信息页精简为简版，完整说明移至加载项「文档」页。
 
 **English:**
 - Removed the `none` authentication option: upstream `vnt2_web` always requires a token and generates a random one when none is provided.
 - Leaving the management token empty now generates a new token on every start instead of reusing the saved value; setting a fixed value reuses the same token on every start. The token is still printed with the full access URL in the log.
+- The add-on info page was shortened; the full documentation moved to the add-on documentation tab.
 
 ## 1.0.1
 - 调整加载项标题与 README 文案。

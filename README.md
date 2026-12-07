@@ -193,7 +193,7 @@ profiles:
 
 | 版本 | 摘要 |
 | --- | --- |
-| 1.0.2 | 删除管理页鉴权 `none` 档；令牌留空改为每次启动生成新值。 |
+| 1.0.2 | 删除管理页鉴权 `none` 档；令牌留空改为每次启动生成新值；信息页精简，新增文档页。 |
 | 1.0.1 | 调整加载项标题与 README 文案。 |
 | 1.0.0 | 首个稳定版本，版本号由 0.3.11 升至 1.0.0；修复 web 模式 server 读取与令牌输入框折叠问题，新增 MIT 许可证与离线安装包，配置页文案订正。 |
 | 0.3.11 | web 模式鉴权与配置路径调整，文档订正。 |
@@ -202,7 +202,7 @@ profiles:
 | 0.3.8 | 新增 `cli` / `web` 运行模式。 |
 | 0.3.0 ~ 0.3.7 | 新增多套配置，`server` 改为多值列表，配置页调整。 |
 
-完整变更记录见 [CHANGELOG.md](https://github.com/Tamwai/vnt2_node/blob/main/CHANGELOG.md)。
+完整变更记录见 [CHANGELOG.md](https://github.com/Tamwai/vnt2_node/blob/main/vnt2_node/CHANGELOG.md)。
 
 字段与命令行长名对照：配置文件字段依据 VNT2 v2.0.11 的 `FileConfig`，命令行长名取自同版本 `Args`。`subscription` 对应 `--sub`，`udp_stun` / `tcp_stun` 仅可通过配置文件设置，`no_tun` 已废弃且不再提供。
 
@@ -221,7 +221,7 @@ profiles:
 
 VNT2 客户端的版权归上游项目作者所有，依 Apache License 2.0 授权使用与分发。本加载项未对上游源码作任何修改；重新分发时请保留上游许可与版权声明。MIT License 仅适用于本仓库原创的打包脚本、配置 schema 与文档，不覆盖上游 VNT2 客户端及其图标。
 
-本仓库根目录的 `icon.png` 取自上游 VNT 桌面版图标（`vnt-desktop/src-tauri/icons/icon.png`），缩放为 256×256，同样遵循上游的 Apache License 2.0。
+加载项目录 `vnt2_node/` 下的 `icon.png` 取自上游 VNT 桌面版图标（`vnt-desktop/src-tauri/icons/icon.png`），缩放为 256×256，同样遵循上游的 Apache License 2.0。
 
 ---
 
@@ -414,7 +414,7 @@ When changing `VNT2_VERSION` in `Dockerfile`, both `VNT2_SHA256_*` values must b
 
 | Version | Summary |
 | --- | --- |
-| 1.0.2 | Removed the `none` authentication option; an empty token now generates a new value on every start. |
+| 1.0.2 | Removed the `none` authentication option; an empty token now generates a new value on every start; shortened the info page and added a documentation tab. |
 | 1.0.1 | Adjusted the add-on title and README wording. |
 | 1.0.0 | First stable release, bumped from 0.3.11; fixed web-mode server parsing and collapsed token field, added MIT license and offline archive, configuration page wording corrections. |
 | 0.3.11 | Web mode authentication and configuration path changes; documentation corrections. |
@@ -423,7 +423,7 @@ When changing `VNT2_VERSION` in `Dockerfile`, both `VNT2_SHA256_*` values must b
 | 0.3.8 | Added `cli` / `web` run modes. |
 | 0.3.0 – 0.3.7 | Added configuration profiles, changed `server` to a multi-value list, configuration page adjustments. |
 
-See [CHANGELOG.md](https://github.com/Tamwai/vnt2_node/blob/main/CHANGELOG.md) for the complete change log.
+See [CHANGELOG.md](https://github.com/Tamwai/vnt2_node/blob/main/vnt2_node/CHANGELOG.md) for the complete change log.
 
 Field-to-command-line mapping: configuration fields follow VNT2 v2.0.11 `FileConfig`; long option names come from `Args` in the same version. `subscription` maps to `--sub`, `udp_stun` / `tcp_stun` are configuration-file only, and `no_tun` is deprecated and no longer provided.
 
@@ -442,4 +442,4 @@ This add-on is a Home Assistant wrapper around the VNT2 client. It contains no u
 
 The VNT2 client is copyright of the upstream project authors and is licensed under the Apache License 2.0. This add-on makes no modifications to the upstream source; when redistributing, retain the upstream license and copyright notices. The MIT License applies only to the original packaging scripts, configuration schema, and documentation in this repository; it does not cover the upstream VNT2 client or its icon.
 
-The `icon.png` in this repository is derived from the upstream VNT desktop icon (`vnt-desktop/src-tauri/icons/icon.png`), resized to 256×256, and is likewise licensed under the upstream Apache License 2.0.
+The `icon.png` in the add-on directory (`vnt2_node/`) is derived from the upstream VNT desktop icon (`vnt-desktop/src-tauri/icons/icon.png`), resized to 256×256, and is likewise licensed under the upstream Apache License 2.0.
