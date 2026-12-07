@@ -108,7 +108,7 @@ schema:
   # server 服务端地址：可填多个，同时连接多个服务端（每条拼一个 --server）。
   # HA Supervisor 多值字段标准语法是 YAML 序列 "- str"；
   # 切勿写成 list(str) / [str] / str[]（HA 不支持，会导致加载项校验失败、无法加载）。
-  # 填写示例见 translations/zh-Hans.yaml 各字段说明及 README.md「配置页填写示例」。
+  # 填写示例见 translations/zh-Hans.yaml 各字段说明及 README.md「四、配置参考」。
   server:
     - str
   # --- 连接（必填） ---

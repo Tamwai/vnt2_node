@@ -1,5 +1,5 @@
 #!/command/with-contenv bashio
-# VNT2 节点入网启动脚本（vnt2_cli v2.0.11）
+# VNT2 节点入网启动脚本（VNT2 v2.0.11；cli 模式用 vnt2_cli，web 模式用 vnt2_web）
 #
 # 覆盖 v2.0.11 src/args_config.rs 中 FileConfig / Args 的全部可调字段：
 #   1) 命令行支持的字段：用 Args 结构体的真实 clap 长名拼参；
@@ -245,14 +245,12 @@ add_flag   'allow_mapping'      '--allow-mapping'
 add_value  'event_script'       '--event-script'
 
 # --- 数组类字段写 TOML，经 --conf 加载 ---
-# 扁平模式沿用 0.2.x 的白名单写法（保证 STUN 段逐字一致）；
-# 预设模式用 jq 生成合法 JSON/TOML 基本字符串，保留 / , : - 等规则字符。
+# 扁平模式、预设模式与 web 模式的 StartConfig 统一用 jq 生成 TOML 基本字符串。
 toml_item() {
     # jq -Rs 产出的 JSON 字符串是 TOML 基本字符串的合法子集，
-    # 会正确转义引号 / 反斜杠 / 控制字符，并保留 / @ ! = 空格等合法字符。
-    # 早期扁平模式用 tr -cd 白名单会静默删字符：tcp://a:1 -> tcp:a:1、
-    # 含特殊字符的密码被篡改、事件脚本路径失效。web 模式写 StartConfig TOML，
-    # 因此两条路径统一走 jq，不再保留白名单。
+    # 会正确转义引号 / 反斜杠 / 控制字符，并保留 / @ ! = , : - 空格等合法字符。
+    # 0.3.9 前扁平模式曾用 tr -cd 白名单静默删字符：tcp://a:1 -> tcp:a:1、
+    # 含特殊字符的密码被篡改、事件脚本路径失效，已统一改为 jq。
     printf '%s' "$1" | jq -Rs '.'
 }
 
