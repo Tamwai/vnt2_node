@@ -29,7 +29,7 @@ jobs:
           ZIP="vnt2_node-${VERSION}.zip"
           mapfile -t FILES < <(git ls-files | grep -v '^\.github/')
           zip -q -9 "$ZIP" "${FILES[@]}"
-          echo "archive=$ZIP" >> "$GITHUB_ENV"
+          echo "ARCHIVE=$ZIP" >> "$GITHUB_ENV"
           echo "Built $ZIP"
           unzip -l "$ZIP"
 
