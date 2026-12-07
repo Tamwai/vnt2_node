@@ -17,7 +17,7 @@
 #     命令行不再重复拼这些字段，避免被「命令行优先」覆盖；
 #   - cli 模式：凭据（token/password/subscription）与其余标量字段仍走命令行，不写 TOML、不进日志；
 #     web 模式：凭据写进 /data/vnt_config/ 下的 StartConfig TOML 供管理页读写，管理页令牌
-#     另存 /data/vnt2_web_token 并随完整访问地址打印到日志（详见 README「安全提醒」）；
+#     另存 /data/vnt2_web_token 并随完整访问地址打印到日志（详见 README「七、安全说明」）；
 #   - tunnel_addr 为 CLI 专属（FileConfig 无此键）也走命令行；
 #   - profiles 为空 / 全部未启用 / 解析失败时 PROFILE_JSON 为空，pv 直接透传
 #     bashio::config，脚本行为与 0.2.x 逐字一致。

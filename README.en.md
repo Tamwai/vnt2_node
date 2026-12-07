@@ -34,13 +34,14 @@ Choose one of the following methods. The custom repository is recommended becaus
 
 > Custom repositories must be public. Supervisor clones them anonymously and offers no credential prompt, so a private repository cannot be added.
 
-### Method B: Local directory
+### Method B: Local directory / offline archive
 
-1. Copy the files in this directory to `/addons/local/vnt2_node/` on HA (on HAOS, use the Samba share `\\<HA-IP>\addons\local\vnt2_node\`).
-2. Click "Check for updates" in the Add-on Store and find "VNT2 Node · VNT2 组网 · 外网访问 HA" under "Local add-ons".
-3. Click "Install".
+1. Get the add-on files: copy the files in this repository, or download `vnt2_node-<version>.zip` for the desired version from [GitHub Releases](https://github.com/Tamwai/vnt2_node/releases) and extract it.
+2. Copy the files to `/addons/local/vnt2_node/` on HA (on HAOS, use the Samba share `\\<HA-IP>\addons\local\vnt2_node\`). The directory must contain `config.yaml`, `Dockerfile`, `run.sh`, `icon.png`, etc., with `config.yaml` directly in that directory — do not nest an extra level.
+3. Click "Check for updates" in the Add-on Store and find "VNT2 Node · VNT2 组网 · 外网访问 HA" under "Local add-ons".
+4. Click "Install".
 
-The first installation builds the image and downloads the VNT2 client. Both methods produce the same configuration and usage. The local directory method does not support automatic updates; each upgrade requires copying files manually.
+The first installation builds the image and downloads the VNT2 client. Both methods produce the same configuration and usage. The local directory method does not support automatic updates; each upgrade requires copying files manually. The offline archive suits HA instances without internet access or unable to add custom repositories.
 
 ---
 
@@ -188,6 +189,7 @@ When changing `VNT2_VERSION` in `Dockerfile`, both `VNT2_SHA256_*` values must b
 
 | Version | Summary |
 | --- | --- |
+| 1.0.0 | First stable release, bumped from 0.3.11; fixed web-mode server parsing and collapsed token field, added MIT license and offline archive, configuration page wording corrections. |
 | 0.3.11 | Web mode authentication and configuration path changes; documentation corrections. |
 | 0.3.10 | Version bump only, used to verify custom repository online updates. |
 | 0.3.9 | Fixed loss of special characters in TOML, added build digest verification, expanded security notes. |

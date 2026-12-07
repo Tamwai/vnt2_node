@@ -1,5 +1,5 @@
 name: "VNT2 Node · VNT2 组网 · 外网访问 HA"
-version: "0.3.11"
+version: "1.0.0"
 slug: "vnt2_node"
 description: "让 Home Assistant 主机加入 VNT2 虚拟网络，通过虚拟 IP 从外网访问 HA / Join your Home Assistant host to a VNT2 virtual network and reach it remotely by virtual IP"
 url: "https://github.com/Tamwai/vnt2_node"
@@ -45,11 +45,11 @@ options:
 # 覆盖全部 35 个可调 FileConfig 字段（弃用的 no_tun 不提供）；
 # 命令行长名取自同文件 Args 结构体的真实 clap 长名，subscription 的 CLI 长名为 --sub，
 # 仅 udp_stun / tcp_stun 在 v2.0.11 仍无 CLI 长名，经 --conf 加载 TOML。
-# 4) 配置页中文名称、说明与填写示例见 translations/zh-Hans.yaml（英文兜底 translations/en.yaml）；
+# 1) 配置页中文名称、说明与填写示例见 translations/zh-Hans.yaml（英文兜底 translations/en.yaml）；
 #    HA Supervisor 没有「字段示例」专用语法，示例统一写进各字段 description。
-# 5) server 为多值字段，必须用 HA 支持的 YAML 序列 "- str" 声明，默认值同样写成序列；
+# 2) server 为多值字段，必须用 HA 支持的 YAML 序列 "- str" 声明，默认值同样写成序列；
 #    run.sh 由 add_server 用 jq 逐项拼 --server，并兼容旧版逗号分隔单值。
-# 6) profiles 为对象数组（HA schema 最多两层、数组不能再套数组），每条预设是一套完整配置：
+# 3) profiles 为对象数组（HA schema 最多两层、数组不能再套数组），每条预设是一套完整配置：
 #    用 enabled 勾选要运行的一套（run.sh 取第一条 enabled=true）；未勾选或数组为空时
 #    完全退回上面的扁平字段，行为与 0.2.x 一致。预设内多值字段用「标量字符串」保存：
 #    server/peer_address/input/output/port_mapping/udp_stun/tcp_stun 用英文逗号分隔，
