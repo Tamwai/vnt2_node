@@ -2,9 +2,11 @@
 
 ## 1.0.1
 - 缩短加载项标题与仓库显示名。
+- README 合并中英内容，语言切换改为页内锚点，修复 HA 信息页链接打不开的问题。
 
 **English:**
 - Shortened the add-on title and repository display name.
+- Merged the Chinese and English README into one file and replaced language links with in-page anchors, fixing broken links on the HA info page.
 
 ## 1.0.0
 - 修复 `web` 模式多条服务端地址读取失败，兼容 bashio 返回换行纯文本的情况。
