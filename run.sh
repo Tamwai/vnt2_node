@@ -412,8 +412,17 @@ if [[ "${mode}" == "web" ]]; then
         _server_json="$(printf '%s' "${PROFILE_JSON}" \
             | jq -c '[.server // empty | tostring | split(",")[] | select(length>0)]' 2>/dev/null || true)"
     else
-        _server_json="$(bashio::config 'server' \
-            | jq -c 'if type=="array" then [.[] | select(length>0)] else [tostring | select(length>0)] end' 2>/dev/null || true)"
+        # bashio::config 对 "- str" 列表的返回可能是 JSON 数组，也可能是换行分隔的
+        # 纯文本（与 cli 模式 add_server 的处理一致）。这里按首字符分流后再归一化，
+        # 避免把纯文本直接喂给 jq 导致解析失败、server 被静默丢弃。
+        _server_raw="$(pv 'server')"
+        if [[ "${_server_raw:0:1}" == "[" ]]; then
+            _server_json="$(printf '%s' "${_server_raw}" \
+                | jq -c 'if type=="array" then [.[] | select(length>0)] else [] end' 2>/dev/null || echo '[]')"
+        else
+            _server_json="$(printf '%s' "${_server_raw}" \
+                | jq -Rsc 'gsub(","; "\n") | split("\n") | map(gsub("^\\s+|\\s+$"; "")) | map(select(length>0))' 2>/dev/null || echo '[]')"
+        fi
     fi
     _server_cnt="$(printf '%s' "${_server_json}" | jq -r 'length' 2>/dev/null || echo 0)"
     _vip="$(pv 'virtual_ip')"
