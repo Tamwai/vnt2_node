@@ -210,3 +210,5 @@ profiles:
 - **本加载项**：打包脚本、配置 schema 与文档由本仓库维护，仓库地址 https://github.com/Tamwai/vnt2_node 。
 
 VNT2 客户端的版权归上游项目作者所有，依 Apache License 2.0 授权使用与分发。本加载项未对上游源码作任何修改；重新分发时请保留上游许可与版权声明。
+
+本仓库根目录的 `icon.png` 取自上游 VNT 桌面版图标（`vnt-desktop/src-tauri/icons/icon.png`），缩放为 256×256，同样遵循上游的 Apache License 2.0。
