@@ -207,8 +207,8 @@ This add-on is a Home Assistant wrapper around the VNT2 client. It contains no u
   - Repository: https://github.com/vnt-dev/vnt
   - License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
 - **Version used**: v2.0.11 (see `VNT2_VERSION` in the `Dockerfile`); upgrading requires updating both architecture-specific SHA-256 digests.
-- **This add-on**: the packaging scripts, configuration schema, and documentation are maintained in this repository at https://github.com/Tamwai/vnt2_node .
+- **This add-on**: the packaging scripts, configuration schema, and documentation are maintained in this repository at https://github.com/Tamwai/vnt2_node , licensed under the MIT License (see `LICENSE` in the repository root).
 
-The VNT2 client is copyright of the upstream project authors and is licensed under the Apache License 2.0. This add-on makes no modifications to the upstream source; when redistributing, retain the upstream license and copyright notices.
+The VNT2 client is copyright of the upstream project authors and is licensed under the Apache License 2.0. This add-on makes no modifications to the upstream source; when redistributing, retain the upstream license and copyright notices. The MIT License applies only to the original packaging scripts, configuration schema, and documentation in this repository; it does not cover the upstream VNT2 client or its icon.
 
 The `icon.png` in this repository is derived from the upstream VNT desktop icon (`vnt-desktop/src-tauri/icons/icon.png`), resized to 256×256, and is likewise licensed under the upstream Apache License 2.0.

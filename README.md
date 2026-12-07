@@ -207,8 +207,8 @@ profiles:
   - 仓库：https://github.com/vnt-dev/vnt
   - 许可证：Apache License 2.0（https://www.apache.org/licenses/LICENSE-2.0）
 - **使用版本**：v2.0.11（见 `Dockerfile` 中的 `VNT2_VERSION`）；升级时须同步更新两个架构的 SHA-256 摘要。
-- **本加载项**：打包脚本、配置 schema 与文档由本仓库维护，仓库地址 https://github.com/Tamwai/vnt2_node 。
+- **本加载项**：打包脚本、配置 schema 与文档由本仓库维护，仓库地址 https://github.com/Tamwai/vnt2_node ，采用 MIT License（见仓库根目录 `LICENSE`）。
 
-VNT2 客户端的版权归上游项目作者所有，依 Apache License 2.0 授权使用与分发。本加载项未对上游源码作任何修改；重新分发时请保留上游许可与版权声明。
+VNT2 客户端的版权归上游项目作者所有，依 Apache License 2.0 授权使用与分发。本加载项未对上游源码作任何修改；重新分发时请保留上游许可与版权声明。MIT License 仅适用于本仓库原创的打包脚本、配置 schema 与文档，不覆盖上游 VNT2 客户端及其图标。
 
 本仓库根目录的 `icon.png` 取自上游 VNT 桌面版图标（`vnt-desktop/src-tauri/icons/icon.png`），缩放为 256×256，同样遵循上游的 Apache License 2.0。
