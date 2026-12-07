@@ -195,3 +195,18 @@ profiles:
 完整变更记录见 [CHANGELOG.md](CHANGELOG.md)。
 
 字段与命令行长名对照：配置文件字段依据 VNT2 v2.0.11 的 `FileConfig`，命令行长名取自同版本 `Args`。`subscription` 对应 `--sub`，`udp_stun` / `tcp_stun` 仅可通过配置文件设置，`no_tun` 已废弃且不再提供。
+
+---
+
+## 十、上游项目与版权
+
+本加载项是 VNT2 客户端的 Home Assistant 封装，不含且未修改上游源码；构建时从上游官方 release 下载对应架构的预编译包，并在 `Dockerfile` 中固定 SHA-256 摘要。
+
+- **上游项目**：VNT2 — 简便高效的异地组网、内网穿透工具
+  - 官网：https://rustvnt.com
+  - 仓库：https://github.com/vnt-dev/vnt
+  - 许可证：Apache License 2.0（https://www.apache.org/licenses/LICENSE-2.0）
+- **使用版本**：v2.0.11（见 `Dockerfile` 中的 `VNT2_VERSION`）；升级时须同步更新两个架构的 SHA-256 摘要。
+- **本加载项**：打包脚本、配置 schema 与文档由本仓库维护，仓库地址 https://github.com/Tamwai/vnt2_node 。
+
+VNT2 客户端的版权归上游项目作者所有，依 Apache License 2.0 授权使用与分发。本加载项未对上游源码作任何修改；重新分发时请保留上游许可与版权声明。

@@ -195,3 +195,18 @@ When changing `VNT2_VERSION` in `Dockerfile`, both `VNT2_SHA256_*` values must b
 See [CHANGELOG.md](CHANGELOG.md) for the complete change log.
 
 Field-to-command-line mapping: configuration fields follow VNT2 v2.0.11 `FileConfig`; long option names come from `Args` in the same version. `subscription` maps to `--sub`, `udp_stun` / `tcp_stun` are configuration-file only, and `no_tun` is deprecated and no longer provided.
+
+---
+
+## 10. Upstream project and credits
+
+This add-on is a Home Assistant wrapper around the VNT2 client. It contains no upstream source code and does not modify it; the build downloads the prebuilt package for the target architecture from the official upstream release and pins its SHA-256 digest in the `Dockerfile`.
+
+- **Upstream project**: VNT2 — an efficient VPN for remote networking and NAT traversal.
+  - Website: https://rustvnt.com
+  - Repository: https://github.com/vnt-dev/vnt
+  - License: Apache License 2.0 (https://www.apache.org/licenses/LICENSE-2.0)
+- **Version used**: v2.0.11 (see `VNT2_VERSION` in the `Dockerfile`); upgrading requires updating both architecture-specific SHA-256 digests.
+- **This add-on**: the packaging scripts, configuration schema, and documentation are maintained in this repository at https://github.com/Tamwai/vnt2_node .
+
+The VNT2 client is copyright of the upstream project authors and is licensed under the Apache License 2.0. This add-on makes no modifications to the upstream source; when redistributing, retain the upstream license and copyright notices.
