@@ -1,6 +1,7 @@
 # Home Assistant App: VNT2 Node
 
 让 Home Assistant 主机加入 VNT2 虚拟网络，通过虚拟 IP 从外网访问 HA。
+
 Joins your Home Assistant host to a VNT2 virtual network and reaches HA remotely via a virtual IP.
 
 ![Supports aarch64 Architecture][aarch64-shield]
